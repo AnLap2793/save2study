@@ -35,6 +35,12 @@
 - **Xong khi:** ôn một phiên 20 thẻ hoàn toàn bằng bàn phím; badge khớp số thẻ đến hạn; file export import lại được không mất dữ liệu.
 - **Kết quả:** 77 unit test pass (gồm round-trip JSON vào DB trống và nâng schema v1 → v2); E2E 25 bước pass trên Chromium (ôn bằng bàn phím, badge về 0 sau khi ôn, export JSON/Anki, import lại không tạo trùng). File Anki chưa được thử import vào Anki thật. Plan: [plans/261120-0934-learning-flashcards-export](../plans/261120-0934-learning-flashcards-export/plan.md).
 
+## Bổ sung sau giai đoạn 2 — Dịch câu ngữ cảnh
+
+- Hoàn thành 2026-11-20. Dịch câu theo thời điểm hợp lý cho từng provider, chế độ chỉ dịch cho vùng chọn dài, bản dịch câu trong popup/flashcard/CSV/Anki.
+- Thêm nút loa phát âm (Web Speech API, đọc thường/chậm) trong thẻ dịch, flashcard và popup. Sửa lỗi trang ôn tập: phím bấm nhanh trong lúc đang lưu có thể chấm hai lần cùng một thẻ.
+- **Kết quả:** 91 unit test pass; E2E 40 bước pass nhiều lần liên tiếp trên Chromium với Google thật (nút "Dịch câu", chế độ chỉ dịch, tự dịch khi lật thẻ, nút loa ở thẻ dịch/popup/flashcard). Phát hành trong v0.2.0. Âm thanh thật của nút loa cần nghe thử thủ công vì trình duyệt headless không phát tiếng. Nhánh AI mới kiểm bằng unit test với phản hồi giả lập. Plan: [plans/261120-1016-sentence-translation](../plans/261120-1016-sentence-translation/plan.md).
+
 ## Giai đoạn 3 — Mở rộng
 
 - Adapter `anthropic`, `gemini`, `google-cloud`.

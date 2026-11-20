@@ -14,7 +14,7 @@ entrypoints/                 điểm vào WXT (mỗi file/thư mục = một ph�
   content/index.ts           gắn shadow root UI vào mọi trang, khởi động selection-popup-controller
   options/                   trang cài đặt (Preact): provider, key, ngôn ngữ, domain loại trừ, export/import
   popup/                     popup: số từ đến hạn + nút ôn tập, danh sách từ, tìm kiếm, sửa nghĩa, xóa
-  review/                    trang ôn tập flashcard (Space lật, phím 1–4 chấm)
+  review/                    trang ôn tập flashcard (Space lật, phím 1–4 chấm, tự dịch câu khi lật)
 src/
   background/
     message-router.ts        xử lý từng loại message, không bao giờ throw (trả { error })
@@ -22,16 +22,18 @@ src/
     badge-updater.ts         đếm từ đến hạn, đặt badge trên icon
   content/
     selection-popup-controller.ts  luồng bôi đen → icon → dịch → tự lưu → bỏ lưu
-    selection-reader.ts      đọc/lọc vùng chọn (độ dài, phải có chữ cái, bỏ qua ô nhập liệu)
+    selection-reader.ts      đọc/phân loại vùng chọn: lưu (ngắn) hoặc chỉ dịch (≤ 500 ký tự)
     context-sentence-extractor.ts  lấy câu chứa từ bằng Intl.Segmenter
+    context-sentence-section.ts  mục câu ngữ cảnh + nút "Dịch câu" trong thẻ
+    speaker-button.ts        nút loa (DOM thuần) trong thẻ dịch
     floating-icon.ts, translation-card.ts, popup-positioning.ts, dom-helpers.ts, content-ui-styles.ts
   messaging/                 kiểu message dùng chung + sendMessage có kiểu
   providers/                 TranslationProvider, google-free, openai-compatible, prompt/parse JSON AI
   storage/                   settings-store, vocabulary-database (Dexie, schema v2), vocabulary-repository, translation-cache
   srs/                       review-scheduler (bọc ts-fsrs), review-queue (hàng đợi phiên), highlight-word-in-sentence
   data-transfer/             vocabulary-export (JSON/CSV/Anki), vocabulary-import (kiểm tra + gộp)
-  shared/                    translation-types, normalize-text
-  ui/                        CSS trang extension, preset provider, host-permission-pattern, safe-href
+  shared/                    translation-types, normalize-text, pronunciation (Web Speech API, chọn giọng)
+  ui/                        CSS trang extension, preset provider, host-permission-pattern, safe-href, speaker-button (Preact)
 public/icon/                 icon PNG 16–128
 ```
 
@@ -44,6 +46,7 @@ Unit test nằm cạnh file nguồn (`*.test.ts`).
 3. "Bỏ lưu" gửi `unsave-word` kèm kết quả lưu để hoàn tác chính xác (xóa từ mới hoặc gỡ ngữ cảnh vừa thêm).
 4. Popup, trang ôn tập và trang cài đặt đọc/ghi Dexie trực tiếp (cùng origin extension), rồi gửi `refresh-badge` để background cập nhật badge.
 5. Ôn tập: lấy từ có `srs.due <= now`, chấm bằng FSRS, thẻ đến hạn lại trong 20 phút được xếp cuối hàng đợi.
+6. Dịch câu ngữ cảnh: AI trả về cùng lần tra; Google qua nút "Dịch câu"; flashcard tự dịch khi lật nếu thiếu. Bản dịch lưu trong `WordContext.sentenceTranslation`.
 
 ## Tài liệu
 

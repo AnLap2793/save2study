@@ -36,11 +36,13 @@ Extension theo chuẩn **Chrome Manifest V3**, dựng bằng **WXT** (framework 
 ### 2.1 Content script
 
 - Lắng nghe `mouseup` và `keyup` (chọn bằng Shift + mũi tên), đọc `window.getSelection()`.
-- Bỏ qua khi: vùng chọn rỗng, dài hơn giới hạn (mặc định 60 ký tự cho chế độ lưu), nằm trong `input`/`textarea`/`contenteditable` (tùy chọn), hoặc domain nằm trong danh sách loại trừ.
+- Phân loại vùng chọn ([`selection-reader.ts`](../src/content/selection-reader.ts)): ≤ giới hạn lưu (mặc định 60 ký tự) là chế độ **lưu**; dài hơn nhưng ≤ 500 ký tự là chế độ **chỉ dịch** (icon khác, thẻ chỉ hiện bản dịch, không lưu).
+- Bỏ qua khi: vùng chọn rỗng, không có chữ cái, dài hơn 500 ký tự, nằm trong `input`/`textarea`/`contenteditable`, hoặc domain nằm trong danh sách loại trừ.
 - Định vị icon bằng `range.getBoundingClientRect()`; tự lật vị trí khi sát mép viewport.
 - Render UI bằng `createShadowRootUi` của WXT để cô lập CSS.
 - **Lấy câu ngữ cảnh:** từ node chứa vùng chọn, đi lên block cha gần nhất, lấy `textContent` rồi tách câu bằng `Intl.Segmenter` (granularity `sentence`), chọn câu chứa vùng chọn. Giới hạn 300 ký tự.
 - **Không** giữ API key và **không** gọi mạng trực tiếp; mọi thứ đi qua background.
+- **Phát âm:** dùng Web Speech API (`speechSynthesis`) ngay trong content script (và trong trang ôn tập, popup) — không cần quyền, key hay endpoint riêng. Ngôn ngữ đọc lấy từ `detectedSourceLang` của provider, dự phòng `lang` của trang rồi `en`. [`pickVoice`](../src/shared/pronunciation.ts) ưu tiên giọng khớp đủ locale, rồi giọng "Google …" (giọng mạng của Chrome, gần với Google Dịch).
 
 ### 2.2 Background service worker
 
@@ -63,6 +65,18 @@ Các trang extension đọc/ghi Dexie trực tiếp (cùng origin) rồi gửi `
 - Trạng thái thẻ lưu trong `WordEntry.srs` với ngày dạng epoch ms để lưu IndexedDB và export JSON được.
 - Ghi kết quả ôn không đổi `updatedAt` để thứ tự danh sách từ không bị xáo trộn.
 
+### 2.4b Dịch câu ngữ cảnh
+
+Bản dịch câu lưu theo từng ngữ cảnh (`WordContext.sentenceTranslation`), vì cùng một từ ở các câu khác nhau có bản dịch câu khác nhau. Thời điểm dịch:
+
+| Khi nào | Provider AI | Provider Google |
+|---|---|---|
+| Lúc lưu từ | Dịch luôn trong cùng lần gọi (trường `sentenceTranslation` trong JSON); background chuyển nó từ bản dịch của từ sang ngữ cảnh khi lưu | Không tự dịch (tránh gấp đôi request vào endpoint không chính thức); thẻ có nút "Dịch câu" → `translate-sentence` rồi `save-sentence-translation` |
+| Lúc ôn | Chỉ ở mặt sau; ngữ cảnh chưa có bản dịch thì tự dịch khi lật thẻ và lưu lại, lần sau không gọi nữa | Như AI |
+| Bôi đen dài | `translate-sentence` với cả đoạn, không lưu | Như AI |
+
+Provider có thêm `translateSentence({ text, targetLang })`: Google dùng cùng endpoint với `dt=t`; AI dùng prompt trả lời thuần văn bản (không JSON mode). Bản dịch câu không đi qua cache dịch.
+
 ### 2.5 Export / Import
 
 Nguồn: [`src/data-transfer/`](../src/data-transfer/).
@@ -70,8 +84,8 @@ Nguồn: [`src/data-transfer/`](../src/data-transfer/).
 | Định dạng | Nội dung | Ghi chú |
 |---|---|---|
 | JSON | `{ format: "save2study-vocabulary", version: 1, exportedAt, words }`, mỗi từ đủ trường trừ `id` | Bản sao lưu đầy đủ, import lại được |
-| CSV | Một dòng mỗi từ: nghĩa, phiên âm, từ loại, định nghĩa, ví dụ, câu ngữ cảnh gần nhất, URL, ngày tạo, lần ôn kế | RFC 4180, có BOM UTF-8 cho Excel |
-| Anki (`.txt`) | Header `#separator:Tab`, `#html:true`, `#notetype:Basic`, `#deck:save2study`, `#tags column:3`; mặt trước là từ + câu (từ in đậm), mặt sau là nghĩa và chi tiết | Anki ≥ 2.1.54; HTML được escape, tab/xuống dòng thay bằng dấu cách |
+| CSV | Một dòng mỗi từ: nghĩa, phiên âm, từ loại, định nghĩa, ví dụ, câu ngữ cảnh gần nhất và bản dịch của nó (`context_translation`), URL, ngày tạo, lần ôn kế | RFC 4180, có BOM UTF-8 cho Excel |
+| Anki (`.txt`) | Header `#separator:Tab`, `#html:true`, `#notetype:Basic`, `#deck:save2study`, `#tags column:3`; mặt trước là từ + câu (từ in đậm), mặt sau là nghĩa, bản dịch câu và chi tiết | Anki ≥ 2.1.54; HTML được escape, tab/xuống dòng thay bằng dấu cách |
 
 Import JSON kiểm tra từng trường và bỏ qua mục lỗi. Từ đã có (cùng `normalized + sourceLang + targetLang`) được gộp: hợp ngữ cảnh và tag, giữ nghĩa đang có, giữ lịch ôn có `last_review` mới hơn.
 
@@ -89,6 +103,8 @@ Nguồn: [`src/messaging/message-types.ts`](../src/messaging/message-types.ts). 
 | `get-word-status` | `{ text }` | `{ saved: boolean }` — icon đổi màu nếu từ đã có |
 | `open-options` | `{}` | `{ ok }` — content script không tự mở được trang options |
 | `refresh-badge` | `{}` | `{ due }` — trang extension gửi sau khi tự sửa DB (ôn, xóa, import) |
+| `translate-sentence` | `{ text }` (≤ 500 ký tự) | `{ translation }` — dịch câu ngữ cảnh hoặc đoạn ở chế độ chỉ dịch |
+| `save-sentence-translation` | `{ wordId, context: { url, sentence }, sentenceTranslation }` | `{ ok }` — gắn bản dịch vào ngữ cảnh khớp url + câu |
 
 ## 4. Lớp provider
 
@@ -96,6 +112,7 @@ Nguồn: [`src/messaging/message-types.ts`](../src/messaging/message-types.ts). 
 interface TranslationProvider {
   id: string;
   translate(input: TranslateInput): Promise<TranslationResult>;
+  translateSentence(input: { text: string; targetLang: string }): Promise<string>;
 }
 
 interface TranslateInput {
@@ -113,6 +130,7 @@ interface TranslationResult {
   definitions?: string[];
   examples?: string[];
   contextualMeaning?: string;   // nghĩa trong câu ngữ cảnh (chỉ AI)
+  sentenceTranslation?: string; // bản dịch cả câu (chỉ AI); khi lưu được chuyển sang WordContext
   providerId: string;
 }
 ```
@@ -151,7 +169,7 @@ interface WordEntry {
   sourceLang: string;
   targetLang: string;
   translation: TranslationResult | null; // null khi dịch lỗi nhưng vẫn lưu từ
-  contexts: { sentence: string; url: string; title: string; savedAt: number }[];
+  contexts: { sentence: string; url: string; title: string; savedAt: number; sentenceTranslation?: string }[];
   tags: string[];
   createdAt: number;
   updatedAt: number;

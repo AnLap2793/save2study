@@ -48,6 +48,9 @@ gh release create vX.Y.Z .output/save2study-X.Y.Z-chrome.zip --title "save2study
 - [ ] Badge hiện số từ đến hạn; ôn hết thì badge biến mất.
 - [ ] Trang ôn tập dùng được chỉ bằng bàn phím (Space, 1–4).
 - [ ] Export JSON rồi import lại không tạo từ trùng; file Anki import được vào Anki.
+- [ ] Google: "Dịch câu" hiện bản dịch và được lưu; AI: bản dịch câu có ngay trong thẻ.
+- [ ] Bôi đen cả câu dài: icon chế độ dịch, thẻ chỉ dịch, danh sách từ không đổi.
+- [ ] Nút loa đọc đúng từ; bấm lần hai đọc chậm.
 - [ ] Không có API key trong log console của trang.
 
 ## 4. Chrome Web Store

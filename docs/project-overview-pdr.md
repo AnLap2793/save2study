@@ -40,6 +40,9 @@ Thị trường đã có nhiều extension dịch khi bôi đen (Google Translat
 | F13 | Menu chuột phải + phím tắt (dự phòng khi icon nổi không hoạt động) | Giai đoạn 3 |
 | F14 | Tô sáng từ đã lưu khi gặp lại trên trang khác | Giai đoạn 3 |
 | F15 | Bản build cho Firefox | Giai đoạn 3 |
+| F16 | Dịch câu ngữ cảnh: AI dịch luôn khi lưu; Google dịch khi bấm "Dịch câu"; tự dịch ở mặt sau flashcard nếu chưa có | Đã làm (sau giai đoạn 2) |
+| F17 | Bôi đen dài hơn giới hạn lưu (≤ 500 ký tự): chỉ dịch, không lưu | Đã làm (sau giai đoạn 2) |
+| F18 | Nút loa phát âm từ (thường / chậm, như Google Dịch) trong thẻ dịch, mặt trước flashcard và popup danh sách từ | Đã làm (sau giai đoạn 2) |
 
 ## 5. Yêu cầu phi chức năng
 

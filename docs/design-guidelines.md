@@ -33,7 +33,10 @@ Rộng tối đa 320 px, mở ngay dưới icon.
 └──────────────────────────────────┘
 ```
 
-- Thứ tự thông tin: từ + IPA → từ loại → nghĩa chính → nghĩa theo ngữ cảnh (nếu có) → ví dụ (thu gọn).
+- Nút loa ngay sau từ (như Google Dịch): bấm lần lẻ đọc tốc độ thường, lần chẵn đọc chậm (0.6×). Đóng thẻ thì dừng đọc. Không hiện nút nếu trình duyệt không hỗ trợ đọc văn bản.
+- Thứ tự thông tin: từ + loa + IPA → từ loại → nghĩa chính → nghĩa theo ngữ cảnh (nếu có) → ví dụ → mục "Câu ngữ cảnh".
+- Mục "Câu ngữ cảnh": câu gốc in nghiêng, từ được in đậm; bên dưới là bản dịch câu (AI) hoặc nút "Dịch câu" (Google). Lỗi dịch câu hiện thông báo kèm nút "Thử lại".
+- **Chế độ chỉ dịch** (bôi đen dài hơn giới hạn lưu): icon hình các dòng chữ thay vì bookmark; thẻ ghi rõ "Chỉ dịch — không lưu vào danh sách từ", hiện đoạn gốc (cuộn nếu dài) và bản dịch, chỉ có nút "Đóng".
 - Lỗi provider: hiện thông báo ngắn kèm nút "Thử lại" và link mở options; vẫn cho lưu từ chưa có bản dịch.
 - Đóng thẻ khi: click ra ngoài, nhấn Esc, cuộn trang xa.
 
@@ -45,12 +48,14 @@ Rộng tối đa 320 px, mở ngay dưới icon.
 
 ## 5. Trang ôn tập (flashcard)
 
-- Mặt trước: từ + câu ngữ cảnh gần nhất, từ trong câu được in đậm và gạch chân.
-- Mặt sau: phiên âm, từ loại, nghĩa, nghĩa trong câu (nếu có), định nghĩa, ví dụ, link về trang gốc.
+- Mặt trước: từ + nút loa + câu ngữ cảnh gần nhất, từ trong câu được in đậm và gạch chân. Bấm loa không lật thẻ; Space vẫn lật thẻ kể cả khi loa đang được focus.
+- Mặt sau: phiên âm, từ loại, nghĩa, nghĩa trong câu (nếu có), bản dịch câu, định nghĩa, ví dụ, link về trang gốc.
+- Bản dịch câu **không bao giờ** hiện ở mặt trước (lộ đáp án). Nếu chưa có, mặt sau hiện "Đang dịch câu…" rồi bản dịch; lỗi thì hiện nút "Dịch câu" để thử lại.
 - Bốn nút chấm điểm Quên / Khó / Được / Dễ (phím 1–4); mỗi nút hiện khoảng thời gian tới lần ôn kế ("1 phút", "8 ngày").
 - Space hoặc Enter lật thẻ; khi đã lật, Space/Enter chấm "Được" (giống Anki).
 - Đầu trang hiện "Đã ôn N · còn M"; hết thẻ thì hiện thông báo hoàn thành.
 - Popup có dải "N từ đến hạn ôn" với nút "Ôn tập" (tắt khi không có từ đến hạn).
+- Popup danh sách từ: nút loa cạnh mỗi từ; bấm loa không mở/đóng dòng từ.
 
 ## 6. Khả năng truy cập
 
