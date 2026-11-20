@@ -24,6 +24,19 @@ pnpm zip            # tạo file .zip để upload Chrome Web Store
 
 Trước mỗi bản phát hành: tăng `version` trong `package.json` (WXT dùng giá trị này cho manifest).
 
+## 2a. Phát hành trên GitHub
+
+Repo: [AnLap2793/save2study](https://github.com/AnLap2793/save2study) (public, branch mặc định `master`). Mỗi bản phát hành là một GitHub Release có tag `vX.Y.Z` khớp `version` trong `package.json`, đính kèm file zip do `pnpm zip` tạo.
+
+```bash
+pnpm zip
+git tag -a vX.Y.Z -m "save2study vX.Y.Z"
+git push origin vX.Y.Z
+gh release create vX.Y.Z .output/save2study-X.Y.Z-chrome.zip --title "save2study vX.Y.Z" --notes-file <ghi-chú.md> --verify-tag
+```
+
+Đăng nhập `gh` bằng tài khoản AnLap2793 (`gh auth switch -u AnLap2793` nếu máy có nhiều tài khoản). Bản đầu tiên: [v0.1.0](https://github.com/AnLap2793/save2study/releases/tag/v0.1.0).
+
 ## 3. Checklist thủ công trước khi phát hành
 
 - [ ] Bôi đen trên trang tin tiếng Anh: icon hiện đúng vị trí, không lệch layout.
