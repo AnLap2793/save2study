@@ -26,7 +26,7 @@ Trước mỗi bản phát hành: tăng `version` trong `package.json` (WXT dùn
 
 ## 2a. Phát hành trên GitHub
 
-Repo: [AnLap2793/save2study](https://github.com/AnLap2793/save2study) (public, branch mặc định `master`). Mỗi bản phát hành là một GitHub Release có tag `vX.Y.Z` khớp `version` trong `package.json`, đính kèm file zip do `pnpm zip` tạo.
+Repo: [AnLap2793/save2study](https://github.com/AnLap2793/save2study) (public, branch mặc định `main`). Mỗi bản phát hành là một GitHub Release có tag `vX.Y.Z` khớp `version` trong `package.json`, đính kèm file zip do `pnpm zip` tạo.
 
 ```bash
 pnpm zip
