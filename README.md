@@ -1,0 +1,84 @@
+# save2study
+
+Extension Chrome giúp bạn **lưu từ mới ngay khi đọc web** và **ôn lại bằng flashcard lặp lại ngắt quãng**.
+
+Bôi đen một từ → bấm icon nổi → xem nghĩa, nghe phát âm, và từ được lưu kèm câu chứa nó. Khi rảnh, mở trang ôn tập để ôn những từ đến hạn.
+
+<p>
+  <img src="docs/images/translation-card.png" alt="Thẻ dịch: nghĩa, phiên âm, nút loa, câu ngữ cảnh và bản dịch câu" width="321">
+  <img src="docs/images/popup-word-list.png" alt="Popup: số từ đến hạn và danh sách từ đã lưu" width="300">
+</p>
+
+## Tính năng
+
+- **Bôi đen → dịch → lưu.** Từ được tự lưu cùng câu ngữ cảnh, URL và tiêu đề trang. Lưu lại cùng một từ ở trang khác sẽ gộp thêm ngữ cảnh, không tạo bản trùng. Có nút "Bỏ lưu" để hoàn tác.
+- **Dịch câu ngữ cảnh.** Provider AI dịch luôn cả câu trong cùng lần gọi; với Google, bấm "Dịch câu" khi cần.
+- **Chế độ chỉ dịch.** Bôi đen cả câu/đoạn dài (tối đa 500 ký tự) để xem bản dịch mà không làm đầy danh sách từ.
+- **Phát âm.** Nút loa cạnh từ: bấm lần đầu đọc thường, bấm lần nữa đọc chậm.
+- **Ôn tập bằng flashcard (FSRS).** Space lật thẻ, phím 1–4 chấm Quên / Khó / Được / Dễ. Mặt trước chỉ có từ và câu gốc; nghĩa và bản dịch câu nằm ở mặt sau.
+- **Badge** trên icon extension hiện số từ đến hạn ôn.
+- **Export / Import:** JSON (sao lưu đầy đủ, import lại được), CSV (mở bằng Excel), Anki (`.txt` cho Anki 2.1.54+).
+- **Tự chọn provider dịch:** Google Translate miễn phí, hoặc bất kỳ API chuẩn OpenAI (OpenAI, OpenRouter, DeepSeek, Groq, Ollama, LM Studio…) với key của chính bạn.
+
+<img src="docs/images/review-flashcard.png" alt="Trang ôn tập flashcard với 4 nút chấm điểm và khoảng thời gian tới lần ôn kế" width="640">
+
+## Cài đặt
+
+1. Tải file `save2study-x.y.z-chrome.zip` ở [trang Releases](https://github.com/AnLap2793/save2study/releases/latest) và giải nén.
+2. Mở `chrome://extensions`, bật **Developer mode**.
+3. Bấm **Load unpacked** và chọn thư mục vừa giải nén.
+
+Chạy trên Chrome và các trình duyệt nhân Chromium (Edge, Cốc Cốc, Brave).
+
+**Cập nhật lên bản mới:** giải nén **đè lên đúng thư mục cũ** rồi bấm nút tải lại (↻) của extension. Chrome nhận diện extension "Load unpacked" theo đường dẫn thư mục, nên nếu giải nén sang thư mục khác bạn sẽ không thấy dữ liệu cũ. Nên **Export JSON** trước khi cập nhật.
+
+## Cấu hình provider dịch
+
+Mở trang **Cài đặt** (nút "Cài đặt" trong popup, hoặc chuột phải icon → Options).
+
+| Provider | Cần gì | Ghi chú |
+|---|---|---|
+| Google Translate (mặc định) | Không cần gì | Dùng endpoint không chính thức, có thể bị giới hạn bất kỳ lúc nào. Không có nghĩa theo ngữ cảnh. |
+| AI — chuẩn OpenAI | Base URL, model, API key (nếu dịch vụ yêu cầu) | Có mục "Điền nhanh" cho OpenAI, OpenRouter, DeepSeek, Groq, Ollama, LM Studio. Cho nghĩa theo ngữ cảnh và bản dịch câu ngay khi tra. |
+
+- Khi lưu một base URL mới, Chrome sẽ hỏi quyền truy cập host đó.
+- **Ollama:** cần đặt biến môi trường `OLLAMA_ORIGINS=chrome-extension://*` rồi khởi động lại Ollama, nếu không request sẽ bị từ chối.
+- Nút "Thử dịch" trên trang Cài đặt giúp kiểm tra cấu hình đã lưu.
+
+## Quyền riêng tư
+
+- Dữ liệu từ vựng và lịch ôn chỉ lưu **trên máy bạn** (IndexedDB). Không có server riêng, không thu thập dữ liệu.
+- Văn bản chỉ được gửi đi khi bạn **bấm icon** — gửi tới provider bạn chọn (Google hoặc dịch vụ AI của bạn).
+- API key lưu trong `chrome.storage.local` trên máy này, chỉ phần nền của extension đọc được, và chỉ gửi tới base URL bạn cấu hình. Extension không thể mã hóa key tuyệt đối an toàn — nên dùng key có giới hạn chi tiêu.
+- Có thể tắt icon trên những trang nhạy cảm (ngân hàng, email…) trong mục "Không hiện icon trên các domain".
+
+## Giới hạn đã biết
+
+- Không hoạt động trên Google Docs, trình xem PDF mặc định của Chrome và các trang `chrome://`.
+- Provider AI mới được kiểm bằng test với phản hồi giả lập, chưa chạy với key thật.
+- File Anki chưa được thử import vào ứng dụng Anki thật.
+
+## Phát triển
+
+Yêu cầu: Node.js 22+ và pnpm 10.
+
+```bash
+pnpm install
+pnpm dev        # mở Chrome có sẵn extension, tự reload khi sửa code
+pnpm compile    # kiểm tra kiểu TypeScript
+pnpm test       # unit test (Vitest)
+pnpm build      # build vào .output/chrome-mv3
+pnpm zip        # tạo file zip để phát hành
+```
+
+Công nghệ: [WXT](https://wxt.dev) (Chrome MV3), TypeScript, Preact, Dexie (IndexedDB), [ts-fsrs](https://github.com/open-spaced-repetition/ts-fsrs), Vitest.
+
+Tài liệu chi tiết trong [`docs/`](docs/):
+
+- [Tổng quan & yêu cầu](docs/project-overview-pdr.md)
+- [Kiến trúc hệ thống](docs/system-architecture.md)
+- [Tóm tắt codebase](docs/codebase-summary.md)
+- [Chuẩn code](docs/code-standards.md)
+- [Hướng dẫn thiết kế UI](docs/design-guidelines.md)
+- [Build & phát hành](docs/deployment-guide.md)
+- [Lộ trình](docs/project-roadmap.md)
