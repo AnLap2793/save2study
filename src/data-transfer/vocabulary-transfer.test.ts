@@ -1,0 +1,120 @@
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { gradeCard } from '../srs/review-scheduler';
+import { createVocabularyDatabase, type VocabularyDatabase, type WordEntry } from '../storage/vocabulary-database';
+import { saveWord } from '../storage/vocabulary-repository';
+import { buildAnkiExport, buildCsvExport, buildJsonExport } from './vocabulary-export';
+import { ImportFormatError, importWords, parseImportFile } from './vocabulary-import';
+
+let db: VocabularyDatabase;
+let n = 0;
+
+beforeEach(() => {
+  db = createVocabularyDatabase(`transfer-${n++}`);
+});
+
+afterEach(async () => {
+  await db.delete();
+});
+
+async function seed(target: VocabularyDatabase): Promise<WordEntry[]> {
+  await saveWord(target, {
+    text: 'bank',
+    sourceLang: 'en',
+    targetLang: 'vi',
+    translation: { translation: 'ngân hàng', providerId: 'google-free', partOfSpeech: 'danh từ', definitions: ['danh từ: ngân hàng, bờ'] },
+    context: { sentence: 'I went to the "bank", then home.', url: 'https://a.com/x', title: 'A <page>' },
+  }, 1000);
+  await saveWord(target, {
+    text: 'ephemeral',
+    sourceLang: 'en',
+    targetLang: 'vi',
+    translation: null,
+    context: { sentence: 'Tabs\tand\nnewlines.', url: 'https://b.com', title: '' },
+  }, 2000);
+  const bank = (await target.words.where('normalized').equals('bank').first())!;
+  await target.words.update(bank.id, { srs: gradeCard(bank.srs, 'good', 5000), tags: ['finance'] });
+  return target.words.orderBy('createdAt').toArray();
+}
+
+const stripIds = (words: WordEntry[]) => words.map(({ id: _id, ...rest }) => rest);
+
+describe('JSON export/import', () => {
+  it('round-trips into an empty database without losing data', async () => {
+    const original = await seed(db);
+    const file = buildJsonExport(original, 9999);
+
+    const target = createVocabularyDatabase(`transfer-target-${n++}`);
+    try {
+      const { words, skipped } = parseImportFile(file);
+      expect(skipped).toBe(0);
+      expect(await importWords(target, words)).toEqual({ added: 2, merged: 0 });
+      expect(stripIds(await target.words.orderBy('createdAt').toArray())).toEqual(stripIds(original));
+    } finally {
+      await target.delete();
+    }
+  });
+
+  it('importing the same file twice merges instead of duplicating', async () => {
+    const original = await seed(db);
+    const { words } = parseImportFile(buildJsonExport(original));
+    expect(await importWords(db, words)).toEqual({ added: 0, merged: 2 });
+    expect(await db.words.count()).toBe(2);
+    expect(stripIds(await db.words.orderBy('createdAt').toArray())).toEqual(stripIds(original));
+  });
+
+  it('merges contexts and keeps the more recently reviewed schedule', async () => {
+    const [bank] = await seed(db);
+    const reviewedLater = gradeCard(bank!.srs, 'easy', 50_000);
+    const incoming = {
+      ...bank!,
+      contexts: [{ sentence: 'River bank.', url: 'https://c.com', title: 'C', savedAt: 3000 }],
+      tags: ['geo'],
+      srs: reviewedLater,
+    };
+    await importWords(db, parseImportFile(buildJsonExport([incoming])).words);
+    const merged = (await db.words.get(bank!.id))!;
+    expect(merged.contexts.map((c) => c.url)).toEqual(['https://a.com/x', 'https://c.com']);
+    expect(merged.tags).toEqual(['finance', 'geo']);
+    expect(merged.srs).toEqual(reviewedLater);
+    expect(merged.translation?.translation).toBe('ngân hàng');
+  });
+
+  it('rejects files that are not save2study exports and skips malformed words', () => {
+    expect(() => parseImportFile('not json')).toThrow(ImportFormatError);
+    expect(() => parseImportFile('{"words":[]}')).toThrow(ImportFormatError);
+    const file = JSON.stringify({ format: 'save2study-vocabulary', version: 1, words: [{ text: 'ok', sourceLang: 'en', targetLang: 'vi' }, { text: 42 }, null] });
+    const { words, skipped } = parseImportFile(file, 7000);
+    expect(skipped).toBe(2);
+    expect(words[0]).toMatchObject({ text: 'ok', normalized: 'ok', contexts: [], tags: [], createdAt: 7000, translation: null });
+    expect(words[0]!.srs.due).toBe(7000);
+  });
+});
+
+describe('CSV export', () => {
+  it('has a BOM, a header and RFC 4180 quoting', async () => {
+    const csv = buildCsvExport(await seed(db));
+    expect(csv.startsWith('﻿word,phonetic,')).toBe(true);
+    const lines = csv.slice(1).split('\r\n');
+    expect(lines[1]).toContain('bank,,danh từ,ngân hàng,"danh từ: ngân hàng, bờ"');
+    expect(lines[1]).toContain('"I went to the ""bank"", then home."');
+    expect(csv).toContain('"Tabs\tand\nnewlines."');
+  });
+});
+
+describe('Anki export', () => {
+  it('writes Anki headers and one tab-separated note per word with escaped HTML', async () => {
+    const text = buildAnkiExport(await seed(db));
+    const lines = text.trimEnd().split('\n');
+    expect(lines.slice(0, 5)).toEqual(['#separator:Tab', '#html:true', '#notetype:Basic', '#deck:save2study', '#tags column:3']);
+    expect(lines).toHaveLength(7);
+
+    const [front, back, tags] = lines[5]!.split('\t');
+    expect(front).toBe('<b>bank</b><br><i>I went to the &quot;<b>bank</b>&quot;, then home.</i>');
+    expect(back).toContain('<b>ngân hàng</b>');
+    expect(back).toContain('<a href="https://a.com/x">A &lt;page&gt;</a>');
+    expect(tags).toBe('save2study finance');
+
+    expect(lines[6]!.split('\t')).toHaveLength(3);
+    expect(lines[6]).toContain('Tabs and newlines.');
+  });
+});

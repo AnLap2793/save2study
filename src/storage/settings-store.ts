@@ -1,0 +1,91 @@
+import { browser } from 'wxt/browser';
+
+export type ProviderId = 'google-free' | 'openai-compatible';
+
+export interface OpenAiCompatibleSettings {
+  baseUrl: string;
+  apiKey: string;
+  model: string;
+}
+
+export interface Settings {
+  providerId: ProviderId;
+  openAiCompatible: OpenAiCompatibleSettings;
+  targetLang: string;
+  /** Vùng chọn dài hơn ngưỡng này sẽ không hiện icon. */
+  maxSelectionLength: number;
+  /** Hostname không hiện icon; khớp cả subdomain. */
+  excludedDomains: string[];
+}
+
+/** Phần settings an toàn để gửi cho content script (không có API key). */
+export interface PublicSettings {
+  maxSelectionLength: number;
+  excludedDomains: string[];
+}
+
+export const DEFAULT_SETTINGS: Settings = {
+  providerId: 'google-free',
+  openAiCompatible: {
+    baseUrl: 'https://api.openai.com/v1',
+    apiKey: '',
+    model: 'gpt-4o-mini',
+  },
+  targetLang: 'vi',
+  maxSelectionLength: 60,
+  excludedDomains: [],
+};
+
+const SETTINGS_KEY = 'settings';
+const PUBLIC_SETTINGS_KEY = 'publicSettings';
+
+export async function loadSettings(): Promise<Settings> {
+  const stored = await browser.storage.local.get(SETTINGS_KEY);
+  const saved = (stored[SETTINGS_KEY] ?? {}) as Partial<Settings>;
+  return {
+    ...DEFAULT_SETTINGS,
+    ...saved,
+    openAiCompatible: { ...DEFAULT_SETTINGS.openAiCompatible, ...saved.openAiCompatible },
+  };
+}
+
+/**
+ * Lưu settings đầy đủ và bản public tách riêng.
+ * Content script chỉ đọc key `publicSettings`, nên không bao giờ chạm tới API key.
+ */
+export async function saveSettings(settings: Settings): Promise<void> {
+  const publicSettings: PublicSettings = {
+    maxSelectionLength: settings.maxSelectionLength,
+    excludedDomains: settings.excludedDomains,
+  };
+  await browser.storage.local.set({
+    [SETTINGS_KEY]: settings,
+    [PUBLIC_SETTINGS_KEY]: publicSettings,
+  });
+}
+
+export async function loadPublicSettings(): Promise<PublicSettings> {
+  const stored = await browser.storage.local.get(PUBLIC_SETTINGS_KEY);
+  const saved = (stored[PUBLIC_SETTINGS_KEY] ?? {}) as Partial<PublicSettings>;
+  return {
+    maxSelectionLength: saved.maxSelectionLength ?? DEFAULT_SETTINGS.maxSelectionLength,
+    excludedDomains: saved.excludedDomains ?? DEFAULT_SETTINGS.excludedDomains,
+  };
+}
+
+export function onPublicSettingsChanged(listener: (settings: PublicSettings) => void): void {
+  browser.storage.onChanged.addListener((changes, area) => {
+    if (area === 'local' && changes[PUBLIC_SETTINGS_KEY]) {
+      void loadPublicSettings().then(listener);
+    }
+  });
+}
+
+/** true nếu hostname trùng hoặc là subdomain của một domain bị loại trừ. */
+export function isHostExcluded(hostname: string, excludedDomains: string[]): boolean {
+  const host = hostname.toLowerCase();
+  return excludedDomains.some((domain) => {
+    const d = domain.trim().toLowerCase();
+    return d !== '' && (host === d || host.endsWith(`.${d}`));
+  });
+}

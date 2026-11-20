@@ -1,0 +1,18 @@
+.review { max-width: 640px; margin: 0 auto; padding: 24px 16px; }
+.review-header { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 16px; }
+.flashcard { min-height: 260px; display: flex; flex-direction: column; gap: 10px; }
+.flashcard-word { font-size: 28px; font-weight: 600; text-align: center; margin-top: 12px; word-break: break-word; }
+.flashcard-sentence { font-size: 16px; text-align: center; color: var(--muted); }
+.flashcard-sentence mark { background: transparent; color: var(--fg); font-weight: 600; text-decoration: underline; text-decoration-color: var(--accent); text-underline-offset: 3px; }
+.flashcard-back { border-top: 1px solid var(--border); padding-top: 12px; }
+.flashcard-meaning { font-size: 20px; font-weight: 500; }
+.flashcard-back ul { margin: 4px 0 0; padding-left: 20px; }
+.flashcard-label { color: var(--muted); font-size: 12px; text-transform: uppercase; letter-spacing: .04em; margin-top: 10px; }
+.review-actions { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-top: 16px; }
+.review-actions .btn { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 8px 4px; }
+.review-actions small { color: var(--muted); font-size: 12px; }
+.grade-again:hover { border-color: var(--danger); color: var(--danger); }
+.btn-show { width: 100%; margin-top: 16px; padding: 10px; }
+kbd { font: 12px ui-monospace, monospace; border: 1px solid var(--border); border-radius: 4px; padding: 0 4px; }
+.review-done { text-align: center; padding: 40px 16px; }
+@media (max-width: 480px) { .review-actions { grid-template-columns: repeat(2, 1fr); } }
