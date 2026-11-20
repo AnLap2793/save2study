@@ -22,7 +22,7 @@ async function seed(target: VocabularyDatabase): Promise<WordEntry[]> {
     sourceLang: 'en',
     targetLang: 'vi',
     translation: { translation: 'ngân hàng', providerId: 'google-free', partOfSpeech: 'danh từ', definitions: ['danh từ: ngân hàng, bờ'] },
-    context: { sentence: 'I went to the "bank", then home.', url: 'https://a.com/x', title: 'A <page>' },
+    context: { sentence: 'I went to the "bank", then home.', url: 'https://a.com/x', title: 'A <page>', sentenceTranslation: 'Tôi đến <ngân hàng>.' },
   }, 1000);
   await saveWord(target, {
     text: 'ephemeral',
@@ -96,7 +96,8 @@ describe('CSV export', () => {
     expect(csv.startsWith('﻿word,phonetic,')).toBe(true);
     const lines = csv.slice(1).split('\r\n');
     expect(lines[1]).toContain('bank,,danh từ,ngân hàng,"danh từ: ngân hàng, bờ"');
-    expect(lines[1]).toContain('"I went to the ""bank"", then home."');
+    expect(lines[1]).toContain('"I went to the ""bank"", then home.",Tôi đến <ngân hàng>.,https://a.com/x');
+    expect(lines[0]).toContain('context_sentence,context_translation,source_url');
     expect(csv).toContain('"Tabs\tand\nnewlines."');
   });
 });
@@ -111,6 +112,7 @@ describe('Anki export', () => {
     const [front, back, tags] = lines[5]!.split('\t');
     expect(front).toBe('<b>bank</b><br><i>I went to the &quot;<b>bank</b>&quot;, then home.</i>');
     expect(back).toContain('<b>ngân hàng</b>');
+    expect(back).toContain('<i>Tôi đến &lt;ngân hàng&gt;.</i>');
     expect(back).toContain('<a href="https://a.com/x">A &lt;page&gt;</a>');
     expect(tags).toBe('save2study finance');
 

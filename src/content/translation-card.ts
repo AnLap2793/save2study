@@ -1,6 +1,9 @@
 import type { TranslationResult } from '../shared/translation-types';
+import { createContextSentenceSection, type ContextSentenceSection, type SentenceTranslationState } from './context-sentence-section';
 import { el } from './dom-helpers';
 import { positionCard } from './popup-positioning';
+import { stopSpeaking } from '../shared/pronunciation';
+import { createSpeakerButton } from './speaker-button';
 
 export type SaveState = 'saving' | 'saved' | 'unsaved' | 'save-failed';
 
@@ -8,15 +11,26 @@ export interface CardHandlers {
   onUnsave(): void;
   onResave(): void;
   onRetry(): void;
+  onTranslateSentence(): void;
   onOpenOptions(): void;
   onClose(): void;
 }
 
+export interface CardContext {
+  sentence: string;
+  sentenceTranslation?: string;
+  /** Ngôn ngữ dự phòng để đọc từ khi provider không phát hiện được (vd. `lang` của trang). */
+  fallbackLang?: string;
+}
+
 export interface TranslationCard {
   element: HTMLDivElement;
-  showLoading(word: string, anchor: DOMRect): void;
-  showResult(word: string, result: TranslationResult | null, errorMessage: string | null, saveState: SaveState): void;
+  showLoading(title: string, anchor: DOMRect): void;
+  showResult(word: string, result: TranslationResult | null, errorMessage: string | null, saveState: SaveState, context: CardContext): void;
+  /** Chế độ chỉ dịch: hiện đoạn gốc và bản dịch, không có trạng thái lưu. */
+  showPassageResult(original: string, translation: string | null, errorMessage: string | null): void;
   setSaveState(state: SaveState): void;
+  setSentenceTranslation(state: SentenceTranslationState): void;
   hide(): void;
   isOpen(): boolean;
 }
@@ -55,6 +69,7 @@ export function createTranslationCard(handlers: CardHandlers): TranslationCard {
   let anchor: DOMRect | null = null;
   let statusNode: HTMLSpanElement | null = null;
   let actionSlot: HTMLSpanElement | null = null;
+  let sentenceSection: ContextSentenceSection | null = null;
 
   function place(): void {
     if (!anchor) return;
@@ -79,19 +94,30 @@ export function createTranslationCard(handlers: CardHandlers): TranslationCard {
     if (state === 'unsaved' || state === 'save-failed') actionSlot.append(button('Lưu lại', handlers.onResave));
   }
 
+  function errorBlock(message: string | null): Node[] {
+    return [
+      el('div', { class: 's2s-error' }, [message ?? 'Không dịch được']),
+      el('div', { class: 's2s-footer' }, [button('Thử lại', handlers.onRetry), button('Mở cài đặt', handlers.onOpenOptions)]),
+    ];
+  }
+
   return {
     element,
-    showLoading(word, anchorRect) {
+    showLoading(title, anchorRect) {
       anchor = anchorRect;
+      sentenceSection = null;
       render([
-        el('div', { class: 's2s-head' }, [el('span', { class: 's2s-word' }, [word])]),
+        el('div', { class: 's2s-head' }, [el('span', { class: 's2s-word s2s-clamp' }, [title])]),
         el('hr', { class: 's2s-divider' }),
         el('div', { class: 's2s-meta' }, [el('span', { class: 's2s-spinner' }), 'Đang dịch…']),
       ]);
     },
-    showResult(word, result, errorMessage, saveState) {
+    showResult(word, result, errorMessage, saveState, context) {
       statusNode = el('span', { class: 's2s-status', role: 'status' });
       actionSlot = el('span');
+      sentenceSection = context.sentence ? createContextSentenceSection(context.sentence, word, handlers.onTranslateSentence) : null;
+      sentenceSection?.setTranslation(context.sentenceTranslation ? { status: 'done', text: context.sentenceTranslation } : { status: 'idle' });
+
       const body: (Node | null)[] = result
         ? [
             el('div', { class: 's2s-meaning' }, [result.translation]),
@@ -101,31 +127,49 @@ export function createTranslationCard(handlers: CardHandlers): TranslationCard {
             listSection('Nghĩa', result.definitions),
             listSection('Ví dụ', result.examples),
           ]
-        : [
-            el('div', { class: 's2s-error' }, [errorMessage ?? 'Không dịch được']),
-            el('div', { class: 's2s-footer' }, [button('Thử lại', handlers.onRetry), button('Mở cài đặt', handlers.onOpenOptions)]),
-          ];
+        : errorBlock(errorMessage);
 
       render([
         el('div', { class: 's2s-head' }, [
           el('span', { class: 's2s-word' }, [word]),
+          createSpeakerButton(word, result?.detectedSourceLang || context.fallbackLang || 'en'),
           result?.phonetic ? el('span', { class: 's2s-phonetic' }, [`/${result.phonetic.replace(/^\/|\/$/g, '')}/`]) : null,
           result?.partOfSpeech ? el('span', { class: 's2s-pos' }, [result.partOfSpeech]) : null,
         ]),
         el('hr', { class: 's2s-divider' }),
         ...body,
+        sentenceSection?.element ?? null,
         el('hr', { class: 's2s-divider' }),
         el('div', { class: 's2s-footer' }, [statusNode, actionSlot, button('Đóng', handlers.onClose)]),
       ]);
       setSaveState(saveState);
     },
+    showPassageResult(original, translation, errorMessage) {
+      statusNode = null;
+      actionSlot = null;
+      sentenceSection = null;
+      render([
+        el('div', { class: 's2s-label' }, ['Chỉ dịch — không lưu vào danh sách từ']),
+        el('div', { class: 's2s-passage-original' }, [original]),
+        el('hr', { class: 's2s-divider' }),
+        ...(translation !== null ? [el('div', { class: 's2s-passage-translation' }, [translation])] : errorBlock(errorMessage)),
+        el('hr', { class: 's2s-divider' }),
+        el('div', { class: 's2s-footer' }, [el('span', { class: 's2s-status' }), button('Đóng', handlers.onClose)]),
+      ]);
+    },
     setSaveState,
+    setSentenceTranslation(state) {
+      sentenceSection?.setTranslation(state);
+      place();
+    },
     hide() {
+      stopSpeaking();
       element.hidden = true;
       element.replaceChildren();
       anchor = null;
       statusNode = null;
       actionSlot = null;
+      sentenceSection = null;
     },
     isOpen: () => !element.hidden,
   };

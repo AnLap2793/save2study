@@ -5,24 +5,28 @@ import { isHostExcluded, type PublicSettings } from '../storage/settings-store';
 import type { SaveWordResult } from '../storage/vocabulary-repository';
 import { extractContextSentence } from './context-sentence-extractor';
 import { createFloatingIcon } from './floating-icon';
-import { readSelection, type SelectionInfo } from './selection-reader';
+import { readSelection, type SelectionInfo, type SelectionMode } from './selection-reader';
 import { createTranslationCard } from './translation-card';
 
 /** Cuộn quá khoảng này thì đóng icon/thẻ vì chúng không còn nằm cạnh từ. */
 const SCROLL_HIDE_THRESHOLD = 120;
+/** Tiêu đề thẻ lúc đang dịch đoạn dài. */
+const LOADING_TITLE_MAX = 80;
 
 interface ActiveLookup {
+  mode: SelectionMode;
   text: string;
   rect: DOMRect;
   contextSentence: string;
   url: string;
   title: string;
   translation: TranslationResult | null;
+  sentenceTranslation?: string;
   saved: SaveWordResult | null;
 }
 
 /**
- * Điều phối luồng bôi đen → icon → dịch → lưu → bỏ lưu.
+ * Điều phối luồng bôi đen → icon → dịch → lưu → bỏ lưu, và chế độ chỉ dịch cho đoạn dài.
  * `root` là container trong shadow root; `host` là shadow host để nhận diện click vào UI của mình.
  */
 export function startSelectionPopup(root: HTMLElement, host: HTMLElement, getSettings: () => PublicSettings): () => void {
@@ -35,7 +39,8 @@ export function startSelectionPopup(root: HTMLElement, host: HTMLElement, getSet
   const card = createTranslationCard({
     onUnsave: () => void unsave(),
     onResave: () => void save(),
-    onRetry: () => void runLookup(),
+    onRetry: () => void (active?.mode === 'translate-only' ? runPassage() : runLookup()),
+    onTranslateSentence: () => void translateContextSentence(),
     onOpenOptions: () => void sendMessage({ type: 'open-options' }),
     onClose: hideAll,
   });
@@ -70,11 +75,13 @@ export function startSelectionPopup(root: HTMLElement, host: HTMLElement, getSet
       active = null;
       pending = selection;
       scrollAnchorY = window.scrollY;
-      icon.showAt(selection.rect);
+      icon.showAt(selection.rect, selection.mode);
       const seq = ++requestSeq;
-      void sendMessage({ type: 'get-word-status', text: selection.text }).then((res) => {
-        if (seq === requestSeq && !isErrorPayload(res)) icon.setSaved(res.saved);
-      });
+      if (selection.mode === 'save') {
+        void sendMessage({ type: 'get-word-status', text: selection.text }).then((res) => {
+          if (seq === requestSeq && !isErrorPayload(res)) icon.setSaved(res.saved);
+        });
+      }
     }, 0);
   }
 
@@ -84,15 +91,29 @@ export function startSelectionPopup(root: HTMLElement, host: HTMLElement, getSet
     pending = null;
     icon.hide();
     active = {
+      mode: selection.mode,
       text: selection.text,
       rect: selection.rect,
-      contextSentence: extractContextSentence(selection.range),
+      contextSentence: selection.mode === 'save' ? extractContextSentence(selection.range) : '',
       url: location.href,
       title: document.title,
       translation: null,
       saved: null,
     };
-    await runLookup();
+    await (selection.mode === 'save' ? runLookup() : runPassage());
+  }
+
+  /** Chế độ chỉ dịch: dịch nguyên đoạn, không lưu gì. */
+  async function runPassage(): Promise<void> {
+    const lookup = active;
+    if (!lookup) return;
+    const seq = ++requestSeq;
+    const title = lookup.text.length > LOADING_TITLE_MAX ? `${lookup.text.slice(0, LOADING_TITLE_MAX)}…` : lookup.text;
+    card.showLoading(title, lookup.rect);
+    const res = await sendMessage({ type: 'translate-sentence', text: lookup.text });
+    if (seq !== requestSeq) return;
+    card.showPassageResult(lookup.text, isErrorPayload(res) ? null : res.translation, isErrorPayload(res) ? res.error.message : null);
+    card.element.focus({ preventScroll: true });
   }
 
   /** Dịch rồi tự lưu; lỗi dịch vẫn lưu từ (chưa có nghĩa) để không mất từ người dùng muốn học. */
@@ -106,8 +127,14 @@ export function startSelectionPopup(root: HTMLElement, host: HTMLElement, getSet
     if (seq !== requestSeq) return;
     const errorMessage = isErrorPayload(res) ? res.error.message : null;
     lookup.translation = isErrorPayload(res) ? null : res.result;
+    // Provider AI dịch luôn cả câu trong cùng lần gọi.
+    lookup.sentenceTranslation ??= lookup.translation?.sentenceTranslation;
 
-    card.showResult(lookup.text, lookup.translation, errorMessage, 'saving');
+    card.showResult(lookup.text, lookup.translation, errorMessage, 'saving', {
+      sentence: lookup.contextSentence,
+      sentenceTranslation: lookup.sentenceTranslation,
+      fallbackLang: document.documentElement.lang || undefined,
+    });
     card.element.focus({ preventScroll: true });
     if (!lookup.saved) await save();
     else card.setSaveState('saved');
@@ -117,16 +144,21 @@ export function startSelectionPopup(root: HTMLElement, host: HTMLElement, getSet
     const lookup = active;
     if (!lookup) return;
     card.setSaveState('saving');
+    const sentWithTranslation = lookup.sentenceTranslation;
     const res = await sendMessage({
       type: 'save-word',
       text: lookup.text,
       sourceLang: lookup.translation?.detectedSourceLang ?? 'auto',
       translation: lookup.translation,
-      context: { sentence: lookup.contextSentence, url: lookup.url, title: lookup.title },
+      context: { sentence: lookup.contextSentence, url: lookup.url, title: lookup.title, sentenceTranslation: sentWithTranslation },
     });
     if (active !== lookup) return;
     lookup.saved = isErrorPayload(res) ? null : res;
     card.setSaveState(lookup.saved ? 'saved' : 'save-failed');
+    // Người dùng bấm "Dịch câu" trong lúc đang lưu: ghi bổ sung bản dịch vào ngữ cảnh vừa lưu.
+    if (lookup.saved && lookup.sentenceTranslation && lookup.sentenceTranslation !== sentWithTranslation) {
+      void persistSentenceTranslation(lookup);
+    }
   }
 
   async function unsave(): Promise<void> {
@@ -136,6 +168,32 @@ export function startSelectionPopup(root: HTMLElement, host: HTMLElement, getSet
     if (active !== lookup || isErrorPayload(res)) return;
     lookup.saved = null;
     card.setSaveState('unsaved');
+  }
+
+  /** Nút "Dịch câu" (provider Google): dịch câu ngữ cảnh khi người dùng cần. */
+  async function translateContextSentence(): Promise<void> {
+    const lookup = active;
+    if (!lookup?.contextSentence) return;
+    card.setSentenceTranslation({ status: 'loading' });
+    const res = await sendMessage({ type: 'translate-sentence', text: lookup.contextSentence });
+    if (active !== lookup) return;
+    if (isErrorPayload(res)) {
+      card.setSentenceTranslation({ status: 'error', message: res.error.message });
+      return;
+    }
+    lookup.sentenceTranslation = res.translation;
+    card.setSentenceTranslation({ status: 'done', text: res.translation });
+    if (lookup.saved) await persistSentenceTranslation(lookup);
+  }
+
+  async function persistSentenceTranslation(lookup: ActiveLookup): Promise<void> {
+    if (!lookup.saved || !lookup.sentenceTranslation) return;
+    await sendMessage({
+      type: 'save-sentence-translation',
+      wordId: lookup.saved.wordId,
+      context: { url: lookup.url, sentence: lookup.contextSentence },
+      sentenceTranslation: lookup.sentenceTranslation,
+    });
   }
 
   function handlePointerDown(event: PointerEvent): void {

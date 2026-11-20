@@ -32,3 +32,8 @@ export async function translateWithCache(
   if (cacheable) await putCachedTranslation(db, cacheKey, result);
   return result;
 }
+
+/** Dịch nguyên câu/đoạn bằng provider đang chọn. Không cache: bản dịch câu được lưu vào ngữ cảnh. */
+export async function translateSentence(settings: Settings, text: string): Promise<string> {
+  return createProviderFromSettings(settings).translateSentence({ text, targetLang: settings.targetLang });
+}

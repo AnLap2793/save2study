@@ -3,9 +3,10 @@ import type { ErrorPayload, RequestMessage, ResponseMap } from '../messaging/mes
 import { ProviderError } from '../providers/translation-provider';
 import { loadSettings } from '../storage/settings-store';
 import type { VocabularyDatabase } from '../storage/vocabulary-database';
-import { isWordSaved, saveWord, undoSaveWord } from '../storage/vocabulary-repository';
+import type { TranslationResult } from '../shared/translation-types';
+import { isWordSaved, saveWord, setContextSentenceTranslation, undoSaveWord } from '../storage/vocabulary-repository';
 import { refreshDueBadge } from './badge-updater';
-import { translateWithCache } from './translation-service';
+import { translateSentence, translateWithCache } from './translation-service';
 
 const MAX_TEXT_LENGTH = 500;
 const MAX_SENTENCE_LENGTH = 300;
@@ -46,15 +47,23 @@ export async function handleMessage(
       }
       case 'save-word': {
         const settings = await loadSettings();
+        // Bản dịch câu thuộc về ngữ cảnh, không thuộc về từ: tách khỏi translation trước khi lưu.
+        let translation: TranslationResult | null = null;
+        let aiSentenceTranslation: string | undefined;
+        if (message.translation) {
+          ({ sentenceTranslation: aiSentenceTranslation, ...translation } = message.translation);
+        }
+        const sentenceTranslation = (message.context.sentenceTranslation ?? aiSentenceTranslation)?.slice(0, MAX_TEXT_LENGTH);
         const saved = await saveWord(db, {
           text: message.text.slice(0, MAX_TEXT_LENGTH),
           sourceLang: message.sourceLang || 'auto',
           targetLang: settings.targetLang,
-          translation: message.translation,
+          translation,
           context: {
             sentence: message.context.sentence.slice(0, MAX_SENTENCE_LENGTH),
             url: message.context.url,
             title: message.context.title,
+            ...(sentenceTranslation ? { sentenceTranslation } : {}),
           },
         });
         await refreshBadgeIgnoringErrors(db);
@@ -63,6 +72,13 @@ export async function handleMessage(
       case 'unsave-word':
         await undoSaveWord(db, message.saved);
         await refreshBadgeIgnoringErrors(db);
+        return { ok: true };
+      case 'translate-sentence': {
+        const settings = await loadSettings();
+        return { translation: await translateSentence(settings, message.text.slice(0, MAX_TEXT_LENGTH)) };
+      }
+      case 'save-sentence-translation':
+        await setContextSentenceTranslation(db, message.wordId, message.context, message.sentenceTranslation.slice(0, MAX_TEXT_LENGTH));
         return { ok: true };
       case 'get-word-status':
         return { saved: await isWordSaved(db, message.text) };

@@ -5,6 +5,8 @@ export interface TranslationProvider {
   /** true nếu kết quả phụ thuộc câu ngữ cảnh (khi đó không cache theo từ). */
   usesContext: boolean;
   translate(input: TranslateInput): Promise<TranslationResult>;
+  /** Dịch nguyên một câu/đoạn, trả về văn bản thuần. */
+  translateSentence(input: { text: string; targetLang: string }): Promise<string>;
 }
 
 export type ProviderErrorCode =

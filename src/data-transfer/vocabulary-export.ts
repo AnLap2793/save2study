@@ -36,7 +36,7 @@ function csvCell(value: string | number): string {
 
 const CSV_HEADER = [
   'word', 'phonetic', 'part_of_speech', 'meaning', 'definitions', 'examples',
-  'context_sentence', 'source_url', 'source_lang', 'target_lang', 'created_at', 'next_review',
+  'context_sentence', 'context_translation', 'source_url', 'source_lang', 'target_lang', 'created_at', 'next_review',
 ];
 
 /** CSV theo RFC 4180, có BOM để Excel đọc đúng UTF-8. */
@@ -52,6 +52,7 @@ export function buildCsvExport(words: WordEntry[]): string {
       (t?.definitions ?? []).join('; '),
       (t?.examples ?? []).join('; '),
       ctx?.sentence ?? '',
+      ctx?.sentenceTranslation ?? '',
       ctx?.url ?? '',
       w.sourceLang,
       w.targetLang,
@@ -90,6 +91,8 @@ function ankiBack(w: WordEntry): string {
   if (meta) parts.push(`<i>${escapeHtml(meta)}</i>`);
   parts.push(`<b>${escapeHtml(t?.translation ?? '')}</b>`);
   if (t?.contextualMeaning) parts.push(`Trong câu: ${escapeHtml(t.contextualMeaning)}`);
+  const sentenceTranslation = latestContext(w)?.sentenceTranslation;
+  if (sentenceTranslation) parts.push(`<i>${escapeHtml(sentenceTranslation)}</i>`);
   if (t?.definitions?.length) parts.push(`<ul>${t.definitions.map((d) => `<li>${escapeHtml(d)}</li>`).join('')}</ul>`);
   if (t?.examples?.length) parts.push(`<ul>${t.examples.map((e) => `<li><i>${escapeHtml(e)}</i></li>`).join('')}</ul>`);
   const ctx = latestContext(w);

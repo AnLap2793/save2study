@@ -14,9 +14,15 @@ export function buildSystemPrompt(targetLang: string): string {
     `  "partOfSpeech": string — part of speech written in ${targetLang},`,
     `  "definitions": string[] — up to 3 short definitions in ${targetLang},`,
     '  "examples": string[] — up to 2 short example sentences in the source language,',
-    `  "contextualMeaning": string — meaning in the given sentence, in ${targetLang}; empty if no sentence`,
+    `  "contextualMeaning": string — meaning in the given sentence, in ${targetLang}; empty if no sentence,`,
+    `  "sentenceTranslation": string — natural translation of the whole given sentence into ${targetLang}; empty if no sentence`,
     '}',
   ].join('\n');
+}
+
+/** Prompt dịch câu/đoạn: trả lời thuần văn bản, không JSON. */
+export function buildSentenceSystemPrompt(targetLang: string): string {
+  return `Translate the user's text into "${targetLang}". Reply with the translation only, no quotes, notes or explanations.`;
 }
 
 export function buildUserPrompt(input: TranslateInput): string {
@@ -68,6 +74,7 @@ export function parseAiTranslationJson(raw: string, providerId: string): Transla
     definitions: stringList(obj.definitions, 3),
     examples: stringList(obj.examples, 2),
     contextualMeaning: optionalString(obj.contextualMeaning),
+    sentenceTranslation: optionalString(obj.sentenceTranslation),
     providerId,
   };
 }

@@ -19,12 +19,14 @@ const isNumber = (v: unknown): v is number => typeof v === 'number' && Number.is
 
 function parseContext(value: unknown): WordContext | null {
   if (!isRecord(value) || !isString(value.url) || !isNumber(value.savedAt)) return null;
-  return {
+  const context: WordContext = {
     sentence: isString(value.sentence) ? value.sentence : '',
     url: value.url,
     title: isString(value.title) ? value.title : '',
     savedAt: value.savedAt,
   };
+  if (isString(value.sentenceTranslation) && value.sentenceTranslation) context.sentenceTranslation = value.sentenceTranslation;
+  return context;
 }
 
 function parseTranslation(value: unknown): TranslationResult | null {
@@ -96,7 +98,14 @@ function newerCard(a: StoredCard, b: StoredCard): StoredCard {
 
 function mergeWord(existing: WordEntry, incoming: ExportedWord): Partial<WordEntry> {
   const contexts = [...existing.contexts];
-  for (const ctx of incoming.contexts) if (!contexts.some((c) => isSameContext(c, ctx))) contexts.push(ctx);
+  for (const ctx of incoming.contexts) {
+    const index = contexts.findIndex((c) => isSameContext(c, ctx));
+    if (index === -1) contexts.push(ctx);
+    // Giữ bản dịch câu đang có; chỉ lấy từ file khi ngữ cảnh chưa có.
+    else if (!contexts[index]!.sentenceTranslation && ctx.sentenceTranslation) {
+      contexts[index] = { ...contexts[index]!, sentenceTranslation: ctx.sentenceTranslation };
+    }
+  }
   contexts.sort((a, b) => a.savedAt - b.savedAt);
   return {
     contexts: contexts.slice(-MAX_CONTEXTS_PER_WORD),

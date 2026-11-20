@@ -20,15 +20,29 @@ export function el<K extends keyof HTMLElementTagNameMap>(
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
 
-/** Icon bookmark có dấu cộng, vẽ bằng SVG thuần. */
-export function createBookmarkIcon(): SVGSVGElement {
+function createStrokeIcon(paths: string[]): SVGSVGElement {
   const svg = document.createElementNS(SVG_NS, 'svg');
   svg.setAttribute('viewBox', '0 0 24 24');
   svg.setAttribute('aria-hidden', 'true');
-  for (const d of ['M6 3h12a1 1 0 0 1 1 1v17l-7-4-7 4V4a1 1 0 0 1 1-1z', 'M12 7v6M9 10h6']) {
+  for (const d of paths) {
     const path = document.createElementNS(SVG_NS, 'path');
     path.setAttribute('d', d);
     svg.append(path);
   }
   return svg;
+}
+
+/** Icon bookmark có dấu cộng: dịch và lưu từ. */
+export function createBookmarkIcon(): SVGSVGElement {
+  return createStrokeIcon(['M6 3h12a1 1 0 0 1 1 1v17l-7-4-7 4V4a1 1 0 0 1 1-1z', 'M12 7v6M9 10h6']);
+}
+
+/** Icon loa: nghe phát âm. */
+export function createSpeakerIcon(): SVGSVGElement {
+  return createStrokeIcon(['M11 5 6 9H3v6h3l5 4V5z', 'M15.5 8.5a5 5 0 0 1 0 7', 'M18.5 5.5a9 9 0 0 1 0 13']);
+}
+
+/** Icon các dòng chữ: chỉ dịch đoạn văn, không lưu. */
+export function createPassageIcon(): SVGSVGElement {
+  return createStrokeIcon(['M4 6h16M4 10h16M4 14h11M4 18h7']);
 }

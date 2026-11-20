@@ -20,6 +20,11 @@ export interface TranslationResult {
   examples?: string[];
   /** Nghĩa của từ trong đúng câu ngữ cảnh (chỉ provider AI). */
   contextualMeaning?: string;
+  /**
+   * Bản dịch cả câu ngữ cảnh (chỉ provider AI, trả về trong cùng lần gọi).
+   * Khi lưu, trường này được chuyển sang `WordContext` vì nó thuộc về câu, không thuộc về từ.
+   */
+  sentenceTranslation?: string;
   providerId: string;
 }
 
@@ -29,4 +34,6 @@ export interface WordContext {
   url: string;
   title: string;
   savedAt: number;
+  /** Bản dịch của `sentence`; thiếu nếu chưa dịch. */
+  sentenceTranslation?: string;
 }

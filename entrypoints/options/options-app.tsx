@@ -5,6 +5,7 @@ import { sendMessage } from '../../src/messaging/send-message';
 import { loadSettings, saveSettings, type ProviderId, type Settings } from '../../src/storage/settings-store';
 import { OPENAI_COMPATIBLE_PRESETS, TARGET_LANGUAGES } from '../../src/ui/provider-presets';
 import { toHostPermissionPattern } from '../../src/ui/host-permission-pattern';
+import { MAX_TRANSLATE_ONLY_LENGTH } from '../../src/content/selection-reader';
 import { DataTransferPanel } from './data-transfer-panel';
 import { ProviderFields } from './provider-fields';
 
@@ -54,7 +55,7 @@ export function OptionsApp() {
       }
     }
 
-    const maxLen = Number.isFinite(draft.maxSelectionLength) ? Math.min(Math.max(draft.maxSelectionLength, 1), 500) : 60;
+    const maxLen = Number.isFinite(draft.maxSelectionLength) ? Math.min(Math.max(draft.maxSelectionLength, 1), MAX_TRANSLATE_ONLY_LENGTH) : 60;
     const next: Settings = { ...draft, maxSelectionLength: maxLen, excludedDomains: parseDomains(domainsText) };
     await saveSettings(next);
     setDraft(next);
@@ -122,15 +123,18 @@ export function OptionsApp() {
         <section class="panel">
           <h2>Hiển thị icon</h2>
           <div class="field">
-            <label for="max-len">Độ dài tối đa của vùng chọn (ký tự)</label>
+            <label for="max-len">Độ dài tối đa để lưu thành từ (ký tự)</label>
             <input
               id="max-len"
               type="number"
               min={1}
-              max={500}
+              max={MAX_TRANSLATE_ONLY_LENGTH}
               value={draft.maxSelectionLength}
               onInput={(e) => update({ maxSelectionLength: Number((e.currentTarget as HTMLInputElement).value) })}
             />
+            <span class="muted">
+              Bôi đen dài hơn mức này (tối đa {MAX_TRANSLATE_ONLY_LENGTH} ký tự) thì chỉ hiện bản dịch, không lưu vào danh sách từ.
+            </span>
           </div>
           <div class="field">
             <label for="excluded">Không hiện icon trên các domain (mỗi dòng một domain, gồm cả subdomain)</label>

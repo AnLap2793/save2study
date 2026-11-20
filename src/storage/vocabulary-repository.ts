@@ -21,7 +21,7 @@ export interface SaveWordResult {
 
 export const MAX_CONTEXTS_PER_WORD = 20;
 
-export function isSameContext(a: Omit<WordContext, 'savedAt'>, b: Omit<WordContext, 'savedAt'>): boolean {
+export function isSameContext(a: Pick<WordContext, 'url' | 'sentence'>, b: Pick<WordContext, 'url' | 'sentence'>): boolean {
   return a.url === b.url && a.sentence === b.sentence;
 }
 
@@ -57,13 +57,39 @@ export async function saveWord(db: VocabularyDatabase, input: SaveWordInput, now
     }
 
     const hasContext = existing.contexts.some((c) => isSameContext(c, input.context));
-    const contexts = hasContext ? existing.contexts : [...existing.contexts, newContext].slice(-MAX_CONTEXTS_PER_WORD);
+    const contexts = hasContext
+      ? fillMissingSentenceTranslation(existing.contexts, input.context)
+      : [...existing.contexts, newContext].slice(-MAX_CONTEXTS_PER_WORD);
     await db.words.update(existing.id, {
       contexts,
       translation: input.translation ?? existing.translation,
       updatedAt: now,
     });
     return { wordId: existing.id, isNew: false, contextSavedAt: hasContext ? undefined : now };
+  });
+}
+
+/** Ngữ cảnh đã có mà chưa có bản dịch câu thì lấy bản dịch từ lần lưu mới. */
+function fillMissingSentenceTranslation(contexts: WordContext[], incoming: Omit<WordContext, 'savedAt'>): WordContext[] {
+  if (!incoming.sentenceTranslation) return contexts;
+  return contexts.map((c) =>
+    isSameContext(c, incoming) && !c.sentenceTranslation ? { ...c, sentenceTranslation: incoming.sentenceTranslation } : c,
+  );
+}
+
+/** Gắn (hoặc thay) bản dịch câu cho ngữ cảnh khớp url + câu của một từ. */
+export async function setContextSentenceTranslation(
+  db: VocabularyDatabase,
+  wordId: number,
+  context: Pick<WordContext, 'url' | 'sentence'>,
+  sentenceTranslation: string,
+): Promise<void> {
+  await db.transaction('rw', db.words, async () => {
+    const word = await db.words.get(wordId);
+    if (!word) return;
+    await db.words.update(wordId, {
+      contexts: word.contexts.map((c) => (isSameContext(c, context) ? { ...c, sentenceTranslation } : c)),
+    });
   });
 }
 

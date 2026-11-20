@@ -1,6 +1,8 @@
 import { useState } from 'preact/hooks';
 import type { WordEntry } from '../../src/storage/vocabulary-database';
 import { safeHref } from '../../src/ui/safe-href';
+import { speechLangForWord } from '../../src/shared/pronunciation';
+import { SpeakerButton } from '../../src/ui/speaker-button';
 
 interface Props {
   word: WordEntry;
@@ -34,9 +36,10 @@ export function WordListItem({ word, onDelete, onEditMeaning }: Props) {
         tabIndex={0}
         aria-expanded={expanded}
         onClick={() => setExpanded(!expanded)}
-        onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && (e.preventDefault(), setExpanded(!expanded))}
+        onKeyDown={(e) => e.target === e.currentTarget && (e.key === 'Enter' || e.key === ' ') && (e.preventDefault(), setExpanded(!expanded))}
       >
         <span class="word-text">{word.text}</span>
+        <SpeakerButton text={word.text} lang={speechLangForWord(word)} />
         {t?.phonetic && <span class="muted">/{t.phonetic.replace(/^\/|\/$/g, '')}/</span>}
         {t?.partOfSpeech && <span class="muted">· {t.partOfSpeech}</span>}
       </div>
@@ -56,6 +59,7 @@ export function WordListItem({ word, onDelete, onEditMeaning }: Props) {
             {word.contexts.map((c) => (
               <li key={c.savedAt}>
                 {c.sentence ? `“${c.sentence}”` : <span class="muted">(không có câu)</span>}
+                {c.sentenceTranslation && <div class="muted">{c.sentenceTranslation}</div>}
                 <a href={safeHref(c.url)} target="_blank" rel="noreferrer" title={c.url}>
                   {c.title || c.url}
                 </a>

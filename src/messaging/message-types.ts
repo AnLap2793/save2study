@@ -9,10 +9,14 @@ export type RequestMessage =
       text: string;
       sourceLang: string;
       translation: TranslationResult | null;
-      context: { sentence: string; url: string; title: string };
+      context: { sentence: string; url: string; title: string; sentenceTranslation?: string };
     }
   | { type: 'unsave-word'; saved: SaveWordResult }
   | { type: 'get-word-status'; text: string }
+  /** Dịch nguyên một câu/đoạn (câu ngữ cảnh, hoặc vùng chọn dài ở chế độ chỉ dịch). */
+  | { type: 'translate-sentence'; text: string }
+  /** Gắn bản dịch câu vào ngữ cảnh (url + câu) của một từ đã lưu. */
+  | { type: 'save-sentence-translation'; wordId: number; context: { url: string; sentence: string }; sentenceTranslation: string }
   | { type: 'open-options' }
   /** Trang extension gửi sau khi tự sửa DB (ôn, xóa, import) để badge khớp dữ liệu. */
   | { type: 'refresh-badge' };
@@ -27,6 +31,8 @@ export interface ResponseMap {
   'save-word': SaveWordResult;
   'unsave-word': { ok: true };
   'get-word-status': { saved: boolean };
+  'translate-sentence': { translation: string };
+  'save-sentence-translation': { ok: true };
   'open-options': { ok: true };
   'refresh-badge': { due: number };
 }

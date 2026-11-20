@@ -26,6 +26,12 @@ export function createGoogleFreeProvider(): TranslationProvider {
       const data = await fetchProviderJson(`${ENDPOINT}?${params}`, { method: 'GET' }, 'Google Translate');
       return parseGoogleFreeResponse(data);
     },
+    async translateSentence({ text, targetLang }) {
+      // Chỉ cần dt=t (bản dịch); không lấy từ điển/phiên âm cho câu dài.
+      const params = new URLSearchParams({ client: 'gtx', sl: 'auto', tl: targetLang, dt: 't', q: text });
+      const data = await fetchProviderJson(`${ENDPOINT}?${params}`, { method: 'GET' }, 'Google Translate');
+      return parseGoogleFreeResponse(data).translation;
+    },
   };
 }
 
