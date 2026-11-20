@@ -2,7 +2,7 @@
   "name": "save2study",
   "description": "Bôi đen để dịch và lưu từ mới kèm ngữ cảnh để học",
   "private": true,
-  "version": "0.1.0",
+  "version": "0.2.0",
   "type": "module",
   "scripts": {
     "dev": "wxt",
