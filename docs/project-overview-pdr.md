@@ -1,6 +1,6 @@
 # save2study — Tổng quan dự án & PDR
 
-> Trạng thái: **Đề xuất (chưa có code)**. Cập nhật: 2026-11-20.
+> Trạng thái: **MVP và giai đoạn 2 đã triển khai**, xem [lộ trình](./project-roadmap.md). Cập nhật: 2026-12-25.
 
 ## 1. Mục tiêu
 
@@ -34,7 +34,7 @@ Thị trường đã có nhiều extension dịch khi bôi đen (Google Translat
 | F7 | Trang options: chọn provider, nhập key/model, ngôn ngữ đích, danh sách domain loại trừ | MVP |
 | F8 | Danh sách từ đã lưu: tìm, lọc, xóa, sửa | MVP |
 | F9 | Flashcard + FSRS, chấm Again/Hard/Good/Easy | Giai đoạn 2 |
-| F10 | Badge trên icon extension hiển thị số từ đến hạn ôn | Giai đoạn 2 |
+| F10 | Badge trên icon extension hiển thị số từ cần ôn | Giai đoạn 2 |
 | F11 | Export/Import JSON, export CSV và Anki | Giai đoạn 2 |
 | F12 | Adapter riêng cho Anthropic, Gemini, Google Cloud Translation | Giai đoạn 3 |
 | F13 | Menu chuột phải + phím tắt (dự phòng khi icon nổi không hoạt động) | Giai đoạn 3 |
@@ -43,6 +43,10 @@ Thị trường đã có nhiều extension dịch khi bôi đen (Google Translat
 | F16 | Dịch câu ngữ cảnh: AI dịch luôn khi lưu; Google dịch khi bấm "Dịch câu"; tự dịch ở mặt sau flashcard nếu chưa có | Đã làm (sau giai đoạn 2) |
 | F17 | Bôi đen dài hơn giới hạn lưu (≤ 500 ký tự): chỉ dịch, không lưu | Đã làm (sau giai đoạn 2) |
 | F18 | Nút loa phát âm từ (thường / chậm, như Google Dịch) trong thẻ dịch, mặt trước flashcard và popup danh sách từ | Đã làm (sau giai đoạn 2) |
+| F19 | Giới hạn số từ mới đưa vào ôn mỗi ngày (mặc định 10) | Đã làm (sau giai đoạn 2) |
+| F20 | Hoàn tác lần chấm, sửa nghĩa và xóa từ ngay trong lúc ôn | Đã làm (sau giai đoạn 2) |
+| F21 | Ghi lịch sử từng lần ôn, có trong bản sao lưu JSON | Đã làm (sau giai đoạn 2) |
+| F22 | Nhắc sao lưu khi 14 ngày chưa export JSON | Đã làm (sau giai đoạn 2) |
 
 ## 5. Yêu cầu phi chức năng
 

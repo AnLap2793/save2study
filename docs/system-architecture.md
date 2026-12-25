@@ -48,20 +48,22 @@ Extension theo chuẩn **Chrome Manifest V3**, dựng bằng **WXT** (framework 
 
 - Nhận message, gọi provider, đọc/ghi IndexedDB, cập nhật badge.
 - Service worker MV3 có thể bị tắt bất kỳ lúc nào: không giữ trạng thái trong biến toàn cục, mọi trạng thái cần thiết đọc lại từ storage.
-- Badge số từ đến hạn ([`badge-updater.ts`](../src/background/badge-updater.ts)) được tính lại khi: extension cài/khởi động, alarm `refresh-due-badge` mỗi 30 phút (alarm chỉ tạo nếu chưa có), sau `save-word`/`unsave-word`, và khi trang extension gửi `refresh-badge`. Lỗi cập nhật badge không làm hỏng thao tác lưu.
+- Badge số từ cần ôn ([`badge-updater.ts`](../src/background/badge-updater.ts)) được tính lại khi: extension cài/khởi động, alarm `refresh-due-badge` mỗi 30 phút (alarm chỉ tạo nếu chưa có), sau `save-word`/`unsave-word`, và khi trang extension gửi `refresh-badge` (ôn, hoàn tác, xóa, import, đổi cài đặt). Lỗi cập nhật badge không làm hỏng thao tác lưu.
 
 ### 2.3 Extension pages
 
-- **popup:** số từ đến hạn + nút "Ôn tập" (mở `review.html` trong tab mới), danh sách từ (tìm, xem ngữ cảnh, sửa nghĩa, xóa).
-- **options:** cấu hình provider và ngôn ngữ, danh sách domain loại trừ, export JSON/CSV/Anki và import JSON.
-- **review:** phiên flashcard cho các từ đến hạn. Thẻ chấm xong mà đến hạn lại trong 20 phút (vd. "Quên" → 1 phút) được xếp cuối hàng đợi để gặp lại trong phiên ([`review-queue.ts`](../src/srs/review-queue.ts)).
+- **popup:** số từ cần ôn + nút "Ôn tập" (mở `review.html` trong tab mới), nhắc sao lưu, danh sách từ (tìm, xem ngữ cảnh, sửa nghĩa, xóa).
+- **options:** cấu hình provider và ngôn ngữ, số từ mới mỗi ngày, danh sách domain loại trừ, export JSON/CSV/Anki và import JSON.
+- **review:** phiên flashcard cho các từ đến hạn. Thẻ chấm xong mà đến hạn lại trong 20 phút (vd. "Quên" → 1 phút) được xếp cuối hàng đợi để gặp lại trong phiên ([`review-queue.ts`](../src/srs/review-queue.ts)). Trạng thái phiên và các thao tác chấm, hoàn tác, sửa, xóa nằm trong [`use-review-session.ts`](../entrypoints/review/use-review-session.ts); mọi thao tác ghi DB dùng chung một khóa để phím bấm nhanh không chạy chồng.
 
 Các trang extension đọc/ghi Dexie trực tiếp (cùng origin) rồi gửi `refresh-badge` để background cập nhật badge.
 
 ### 2.4 Lặp lại ngắt quãng (FSRS)
 
 - Thư viện `ts-fsrs` 6, tham số mặc định (retention mong muốn 0.9, bật fuzz), bọc trong [`review-scheduler.ts`](../src/srs/review-scheduler.ts).
-- Từ mới được tạo kèm thẻ mới đến hạn ngay. Chưa giới hạn số từ mới mỗi ngày.
+- Từ mới được tạo kèm thẻ mới đến hạn ngay, nhưng mỗi ngày chỉ đưa vào ôn tối đa `newWordsPerDay` từ mới (mặc định 10, lưu trước học trước); từ ôn lại không giới hạn. Ngày tính theo 0 giờ địa phương.
+- [`loadReviewPlan`](../src/storage/review-repository.ts) là nơi duy nhất quyết định cần ôn gì. Badge, popup và trang ôn tập đều dùng nó để số từ không lệch nhau.
+- Mỗi lần chấm ghi một bản ghi `reviewLogs` trong cùng transaction với `srs`. Bản ghi giữ trạng thái thẻ trước khi chấm, nên dùng được để hoàn tác, để đếm từ mới đã học hôm nay (`before.state = 0`), và để làm thống kê hoặc tối ưu FSRS về sau. Xóa từ thì xóa luôn lịch sử của nó.
 - Trạng thái thẻ lưu trong `WordEntry.srs` với ngày dạng epoch ms để lưu IndexedDB và export JSON được.
 - Ghi kết quả ôn không đổi `updatedAt` để thứ tự danh sách từ không bị xáo trộn.
 
@@ -83,11 +85,13 @@ Nguồn: [`src/data-transfer/`](../src/data-transfer/).
 
 | Định dạng | Nội dung | Ghi chú |
 |---|---|---|
-| JSON | `{ format: "save2study-vocabulary", version: 1, exportedAt, words }`, mỗi từ đủ trường trừ `id` | Bản sao lưu đầy đủ, import lại được |
+| JSON | `{ format: "save2study-vocabulary", version: 1, exportedAt, words }`, mỗi từ đủ trường trừ `id`, kèm `reviews` (lịch sử ôn) nếu có | Bản sao lưu đầy đủ, import lại được |
 | CSV | Một dòng mỗi từ: nghĩa, phiên âm, từ loại, định nghĩa, ví dụ, câu ngữ cảnh gần nhất và bản dịch của nó (`context_translation`), URL, ngày tạo, lần ôn kế | RFC 4180, có BOM UTF-8 cho Excel |
 | Anki (`.txt`) | Header `#separator:Tab`, `#html:true`, `#notetype:Basic`, `#deck:save2study`, `#tags column:3`; mặt trước là từ + câu (từ in đậm), mặt sau là nghĩa, bản dịch câu và chi tiết | Anki ≥ 2.1.54; HTML được escape, tab/xuống dòng thay bằng dấu cách |
 
-Import JSON kiểm tra từng trường và bỏ qua mục lỗi. Từ đã có (cùng `normalized + sourceLang + targetLang`) được gộp: hợp ngữ cảnh và tag, giữ nghĩa đang có, giữ lịch ôn có `last_review` mới hơn.
+Import JSON kiểm tra từng trường và bỏ qua mục lỗi. Từ đã có (cùng `normalized + sourceLang + targetLang`) được gộp: hợp ngữ cảnh và tag, giữ nghĩa đang có, giữ lịch ôn có `last_review` mới hơn, thêm các lần ôn chưa có (so theo `reviewedAt`).
+
+Popup nhắc sao lưu ([`backup-reminder.ts`](../src/storage/backup-reminder.ts)) khi đã 14 ngày chưa export JSON và có thay đổi từ lần đó; chưa từng export thì tính từ từ đầu tiên. Nút "Sao lưu" mở `options.html#data` thay vì tải ngay, vì hộp thoại lưu file có thể làm popup đóng giữa chừng. "Để sau" hoãn 7 ngày. Trạng thái nằm ở key `backupState` trong `storage.local`.
 
 ## 3. Hợp đồng message
 
@@ -97,7 +101,7 @@ Nguồn: [`src/messaging/message-types.ts`](../src/messaging/message-types.ts). 
 
 | `type` | Payload gửi | Phản hồi |
 |---|---|---|
-| `translate` | `{ text, contextSentence? }` (ngôn ngữ đích lấy từ settings) | `{ result: TranslationResult }` |
+| `translate` | `{ text, contextSentence?, skipCache? }` (ngôn ngữ đích lấy từ settings; `skipCache` dùng cho nút "Lưu và thử dịch") | `{ result: TranslationResult }` |
 | `save-word` | `{ text, sourceLang, translation \| null, context: { sentence, url, title } }` | `{ wordId, isNew, contextSavedAt? }` |
 | `unsave-word` | `{ saved }` — chính kết quả của `save-word` | `{ ok }`; xóa từ nếu lần lưu đó tạo từ mới, ngược lại chỉ gỡ ngữ cảnh vừa thêm |
 | `get-word-status` | `{ text }` | `{ saved: boolean }` — icon đổi màu nếu từ đã có |
@@ -143,7 +147,9 @@ interface TranslationResult {
 | `anthropic` | Giai đoạn 3 | `POST /v1/messages` | Cần header `anthropic-dangerous-direct-browser-access: true` |
 | `gemini` | Giai đoạn 3 | Gemini `generateContent` | |
 
-**Provider AI** dùng prompt yêu cầu trả về JSON đúng schema `TranslationResult` (bật JSON mode / structured output khi provider hỗ trợ). Kết quả luôn được validate; nếu parse lỗi thì hiển thị trường `translation` thô và không cache.
+**Provider AI** dùng prompt yêu cầu trả về JSON đúng schema `TranslationResult` (bật JSON mode / structured output khi provider hỗ trợ). Kết quả luôn được validate; nếu parse lỗi hoặc thiếu `translation` thì trả lỗi `invalid-response` và không cache.
+
+**Mã lỗi HTTP:** 401 là `invalid-api-key`, 403 là `forbidden` kèm gợi ý riêng theo provider, 429 là `rate-limited`, còn lại là `http-error`.
 
 **Quyền mạng:** host cố định của các provider khai báo trong `host_permissions`. Với base URL tùy chỉnh, xin quyền lúc chạy qua `optional_host_permissions` + `chrome.permissions.request` khi người dùng lưu cấu hình.
 
@@ -169,6 +175,7 @@ interface WordEntry {
   sourceLang: string;
   targetLang: string;
   translation: TranslationResult | null; // null khi dịch lỗi nhưng vẫn lưu từ
+  meaningEdited?: boolean; // người dùng đã tự sửa nghĩa chính
   contexts: { sentence: string; url: string; title: string; savedAt: number; sentenceTranslation?: string }[];
   tags: string[];
   createdAt: number;
@@ -188,6 +195,14 @@ interface StoredCard {     // Card của ts-fsrs, ngày dạng epoch ms
   last_review?: number;
 }
 
+interface ReviewLog {
+  id: number;
+  wordId: number;
+  reviewedAt: number;
+  grade: 'again' | 'hard' | 'good' | 'easy';
+  before: StoredCard;      // trạng thái thẻ ngay trước khi chấm
+}
+
 interface TranslationCacheEntry {
   key: string;             // `${providerId}|${sourceLang}|${targetLang}|${normalized}`
   result: TranslationResult;
@@ -195,22 +210,22 @@ interface TranslationCacheEntry {
 }
 ```
 
-Index hiện tại (xem [`vocabulary-database.ts`](../src/storage/vocabulary-database.ts)): `words: ++id, &[normalized+sourceLang+targetLang], normalized, createdAt, updatedAt, *tags, srs.due`; `translationCache: &key, createdAt`. Schema hiện ở version 2: bản nâng cấp từ v1 chỉ thêm `srs` cho từ cũ (đến hạn từ lúc lưu), không xóa dữ liệu. Cache dịch hết hạn sau 30 ngày; mỗi từ giữ tối đa 20 ngữ cảnh gần nhất.
+Index hiện tại (xem [`vocabulary-database.ts`](../src/storage/vocabulary-database.ts)): `words: ++id, &[normalized+sourceLang+targetLang], normalized, createdAt, updatedAt, *tags, srs.due`; `translationCache: &key, createdAt`; `reviewLogs: ++id, wordId, reviewedAt`. Schema hiện ở version 3: v2 thêm `srs` cho từ cũ (đến hạn từ lúc lưu), v3 chỉ thêm bảng `reviewLogs`; không bước nào xóa dữ liệu. Cache dịch hết hạn sau 30 ngày và được dọn khi extension cài/khởi động; mỗi từ giữ tối đa 20 ngữ cảnh gần nhất.
+
+**Gộp khi lưu trùng:** `sourceLang` là `auto` khi chưa biết ngôn ngữ nguồn (vd. dịch lỗi). Bản ghi `auto` và bản ghi đã biết ngôn ngữ của cùng từ, cùng ngôn ngữ đích được coi là một; khi biết ngôn ngữ thì bản ghi `auto` được cập nhật. Lần lưu sau thay bản dịch cũ, trừ nghĩa chính khi `meaningEdited` bật.
 
 Cache dịch chỉ dùng khi **không** có câu ngữ cảnh hoặc provider không phải AI (nghĩa theo ngữ cảnh phụ thuộc câu nên không cache theo từ).
 
 ## 6. Bảo mật & quyền riêng tư
 
-- Key chỉ đọc trong background; content script không bao giờ nhận được key.
+- Key chỉ được đọc trong background và trang options; content script chỉ đọc `publicSettings`. Đây là quy ước trong code: Chrome mặc định vẫn cho content script truy cập `storage.local`. Muốn chặn bằng `setAccessLevel` thì phải chuyển việc đọc `publicSettings` sang message trước, nếu không content script sẽ hỏng.
 - Không có cách mã hóa key thật sự an toàn ở phía client; tài liệu và UI options phải nói rõ điều này.
 - Văn bản chỉ được gửi ra ngoài khi người dùng click icon, không gửi tự động khi bôi đen.
 - Danh sách domain loại trừ mặc định gợi ý: trang ngân hàng, email, trình quản lý mật khẩu (người dùng tự sửa).
 - Không dùng `eval`, không tải script từ xa (MV3 cấm sẵn).
 
-## 7. Quyền khai báo trong manifest (dự kiến)
+## 7. Quyền khai báo trong manifest
 
-| Quyền | Dùng cho |
-|---|---|
 Nguồn: [`wxt.config.ts`](../wxt.config.ts).
 
 | Quyền | Dùng cho | Trạng thái |

@@ -1,6 +1,6 @@
 # Lộ trình
 
-> Cập nhật: 2026-11-20. Chi tiết yêu cầu xem [project-overview-pdr.md](./project-overview-pdr.md).
+> Cập nhật: 2026-12-25. Chi tiết yêu cầu xem [project-overview-pdr.md](./project-overview-pdr.md).
 
 | Giai đoạn | Trạng thái | Mục tiêu |
 |---|---|---|
@@ -40,6 +40,11 @@
 - Hoàn thành 2026-11-20. Dịch câu theo thời điểm hợp lý cho từng provider, chế độ chỉ dịch cho vùng chọn dài, bản dịch câu trong popup/flashcard/CSV/Anki.
 - Thêm nút loa phát âm (Web Speech API, đọc thường/chậm) trong thẻ dịch, flashcard và popup. Sửa lỗi trang ôn tập: phím bấm nhanh trong lúc đang lưu có thể chấm hai lần cùng một thẻ.
 - **Kết quả:** 91 unit test pass; E2E 40 bước pass nhiều lần liên tiếp trên Chromium với Google thật (nút "Dịch câu", chế độ chỉ dịch, tự dịch khi lật thẻ, nút loa ở thẻ dịch/popup/flashcard). Phát hành trong v0.2.0. Âm thanh thật của nút loa cần nghe thử thủ công vì trình duyệt headless không phát tiếng. Nhánh AI mới kiểm bằng unit test với phản hồi giả lập. Plan: [plans/261120-1016-sentence-translation](../plans/261120-1016-sentence-translation/plan.md).
+
+## Bổ sung sau giai đoạn 2 — Nâng cấp ôn tập
+
+- Hoàn thành 2026-12-25, chưa phát hành. Giới hạn từ mới mỗi ngày, hoàn tác lần chấm, sửa/xóa từ khi ôn, lịch sử ôn (schema v3), nhắc sao lưu.
+- **Kết quả:** 125 unit test pass; kiểm tra trên Chromium gồm phiên ôn đầy đủ, xuất/nhập bản sao lưu và nâng DB v2 → v3. Plan: [plans/261225-1429-review-upgrades](../plans/261225-1429-review-upgrades/plan.md).
 
 ## Giai đoạn 3 — Mở rộng
 
