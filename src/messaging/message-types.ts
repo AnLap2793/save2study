@@ -14,6 +14,10 @@ export type RequestMessage =
     }
   | { type: 'unsave-word'; saved: SaveWordResult }
   | { type: 'get-word-status'; text: string }
+  /** Các từ cần tô trên trang; `pageLang` là thuộc tính `lang` của trang, có thể rỗng. */
+  | { type: 'get-highlight-words'; pageLang: string }
+  /** Nghĩa đã lưu của một từ, để hiện khi rê chuột. */
+  | { type: 'get-word-summary'; text: string }
   /** Dịch nguyên một câu/đoạn (câu ngữ cảnh, hoặc vùng chọn dài ở chế độ chỉ dịch). */
   | { type: 'translate-sentence'; text: string }
   /** Gắn bản dịch câu vào ngữ cảnh (url + câu) của một từ đã lưu. */
@@ -46,6 +50,8 @@ export interface ResponseMap {
   'save-word': SaveWordResult;
   'unsave-word': { ok: true };
   'get-word-status': { saved: boolean };
+  'get-highlight-words': { words: string[] };
+  'get-word-summary': { summary: { text: string; meaning: string | null } | null };
   'translate-sentence': { translation: string };
   'save-sentence-translation': { ok: true };
   'open-options': { ok: true };

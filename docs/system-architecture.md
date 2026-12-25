@@ -43,6 +43,8 @@ Extension theo chuẩn **Chrome Manifest V3**, dựng bằng **WXT** (framework 
 - Chạy trong mọi khung (`allFrames`), nhưng khung nhúng chỉ dựng UI khi có vùng chọn hợp lệ, để không chèn gì vào quảng cáo hay trình soạn thảo. Trang loại trừ thì mọi khung bên trong cũng bị loại trừ.
 - Luồng dịch → lưu → bỏ lưu nằm ở [`lookup-session.ts`](../src/content/lookup-session.ts), dùng chung cho thẻ nổi và cửa sổ tra từ.
 - **Lấy câu ngữ cảnh:** từ node chứa vùng chọn, đi lên block cha gần nhất, lấy `textContent` rồi tách câu bằng `Intl.Segmenter` (granularity `sentence`), chọn câu chứa vùng chọn. Giới hạn 300 ký tự.
+- **Tô từ đã lưu** ([`saved-word-highlighting.ts`](../src/content/saved-word-highlighting.ts), chỉ ở khung ngoài cùng, mặc định tắt): lấy danh sách từ qua `get-highlight-words`, đánh dấu bằng CSS Custom Highlight API nên không sửa DOM của trang. [`page-highlighter.ts`](../src/content/page-highlighter.ts) quét theo từng lượt lúc trình duyệt rảnh và theo dõi thay đổi bằng `MutationObserver`, tối đa 3000 chỗ tô. [`saved-word-matcher.ts`](../src/shared/saved-word-matcher.ts) tra theo từ đầu tiên và chỉ biên dịch regex khi cần, nên kho từ lớn không làm chậm lúc mở trang.
+- Background ghi `vocabularyChangedAt` vào `storage.local` mỗi khi danh sách từ có thể đã đổi; các tab đang hiện lấy lại danh sách, tab ẩn đồng bộ khi được mở lại.
 - **Không** giữ API key và **không** gọi mạng trực tiếp; mọi thứ đi qua background.
 - **Phát âm:** dùng Web Speech API (`speechSynthesis`) ngay trong content script (và trong trang ôn tập, popup) — không cần quyền, key hay endpoint riêng. Ngôn ngữ đọc lấy từ `detectedSourceLang` của provider, dự phòng `lang` của trang rồi `en`. [`pickVoice`](../src/shared/pronunciation.ts) ưu tiên giọng khớp đủ locale, rồi giọng "Google …" (giọng mạng của Chrome, gần với Google Dịch).
 
@@ -110,6 +112,8 @@ Nguồn: [`src/messaging/message-types.ts`](../src/messaging/message-types.ts). 
 | `save-word` | `{ text, sourceLang, translation \| null, context: { sentence, url, title } }` | `{ wordId, isNew, contextSavedAt? }` |
 | `unsave-word` | `{ saved }` — chính kết quả của `save-word` | `{ ok }`; xóa từ nếu lần lưu đó tạo từ mới, ngược lại chỉ gỡ ngữ cảnh vừa thêm |
 | `get-word-status` | `{ text }` | `{ saved: boolean }` — icon đổi màu nếu từ đã có |
+| `get-highlight-words` | `{ pageLang }` | `{ words }` — từ đã chuẩn hóa, cùng ngôn ngữ với trang nếu trang có khai báo |
+| `get-word-summary` | `{ text }` | `{ summary: { text, meaning } \| null }` — chỉ đọc DB |
 | `open-options` | `{}` | `{ ok }` — content script không tự mở được trang options |
 | `refresh-badge` | `{}` | `{ due }` — trang extension gửi sau khi tự sửa DB (ôn, xóa, import) |
 | `translate-sentence` | `{ text }` (≤ 500 ký tự) | `{ translation }` — dịch câu ngữ cảnh hoặc đoạn ở chế độ chỉ dịch |
@@ -229,6 +233,7 @@ Cache dịch chỉ dùng khi **không** có câu ngữ cảnh hoặc provider kh
 - Không có cách mã hóa key thật sự an toàn ở phía client; tài liệu và UI options phải nói rõ điều này.
 - Văn bản chỉ được gửi ra ngoài khi người dùng chủ động dịch (icon, menu, phím tắt) hoặc khi trang ôn tập dịch câu đã lưu còn thiếu bản dịch; không gửi tự động khi bôi đen.
 - Danh sách domain loại trừ mặc định gợi ý: trang ngân hàng, email, trình quản lý mật khẩu (người dùng tự sửa).
+- Tô từ: danh sách nằm ở isolated world, nhưng vùng được tô nằm trong `CSS.highlights` của trang nên trang đọc được. Vì vậy tính năng mặc định tắt, Cài đặt nói rõ điều này, và sự kiện chuột do trang tự tạo không mở được ô nghĩa.
 - Không dùng `eval`, không tải script từ xa (MV3 cấm sẵn).
 
 ## 7. Quyền khai báo trong manifest

@@ -25,6 +25,7 @@ src/
   content/
     selection-popup-controller.ts  luồng bôi đen → icon → mở thẻ
     lookup-session.ts        dịch → tự lưu → bỏ lưu trên thẻ (dùng chung với cửa sổ tra từ)
+    saved-word-highlighting.ts  bật/tắt tô từ đã lưu; page-highlighter (quét, tô), saved-word-tooltip (nghĩa khi rê chuột)
     page-frames.ts           khung nào đang được thao tác, hostname của khung và trang chứa nó
     selection-reader.ts      đọc/phân loại vùng chọn: lưu (ngắn) hoặc chỉ dịch (≤ 500 ký tự)
     context-sentence-extractor.ts  lấy câu chứa từ bằng Intl.Segmenter
@@ -33,10 +34,10 @@ src/
     floating-icon.ts, translation-card.ts, popup-positioning.ts, dom-helpers.ts, content-ui-styles.ts
   messaging/                 kiểu message dùng chung + sendMessage có kiểu
   providers/                 TranslationProvider, google-free, openai-compatible, prompt/parse JSON AI
-  storage/                   settings-store, vocabulary-database (Dexie, schema v3), vocabulary-repository, review-repository (kế hoạch ôn, lịch sử, hoàn tác), backup-reminder, translation-cache, lookup-request
+  storage/                   settings-store, vocabulary-database (Dexie, schema v3), vocabulary-repository, review-repository (kế hoạch ôn, lịch sử, hoàn tác), backup-reminder, translation-cache, lookup-request, vocabulary-change-signal
   srs/                       review-scheduler (bọc ts-fsrs), review-queue (hàng đợi phiên), review-keys (phím tắt), card-face (chọn câu, thẻ điền từ), highlight-word-in-sentence
   data-transfer/             vocabulary-export (JSON/CSV/Anki), vocabulary-import (kiểm tra + gộp), download-export (tải file, ghi nhận sao lưu)
-  shared/                    translation-types, normalize-text, whole-word-pattern (ranh giới từ Unicode), pronunciation (Web Speech API, chọn giọng)
+  shared/                    translation-types, normalize-text, whole-word-pattern (ranh giới từ Unicode), saved-word-matcher (tìm từ đã lưu trong text), pronunciation (Web Speech API, chọn giọng)
   ui/                        CSS trang extension, preset provider, host-permission-pattern, safe-href, speaker-button và meaning-edit-form (Preact)
 public/icon/                 icon PNG 16–128
 ```

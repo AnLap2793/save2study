@@ -7,7 +7,7 @@
 | 0. Khởi tạo | Hoàn thành (2026-11-20) | Dựng khung WXT, cấu hình TS/lint/test |
 | 1. MVP | Hoàn thành (2026-11-20) | Bôi đen → icon → dịch → lưu kèm ngữ cảnh |
 | 2. Học | Hoàn thành (2026-11-20) | Flashcard FSRS, badge, export |
-| 3. Mở rộng | Chưa bắt đầu | Thêm provider, dự phòng, tô sáng từ, Firefox |
+| 3. Mở rộng | Đang làm | Menu chuột phải và phím tắt, ôn điền từ, tô sáng từ (đã xong); Firefox |
 | 4. Tùy chọn | Chưa lên kế hoạch | Đồng bộ qua cloud |
 
 ## Giai đoạn 0 — Khởi tạo
@@ -48,9 +48,8 @@
 
 ## Giai đoạn 3 — Mở rộng
 
-- Adapter `anthropic`, `gemini`, `google-cloud`.
-- Menu chuột phải và phím tắt cho các trang icon nổi không hoạt động.
-- Tô sáng từ đã lưu trên trang (có thể tắt).
+- Đã làm (2026-12-25, chưa phát hành): menu chuột phải và phím tắt, ôn điền từ vào câu, tô từ đã lưu trên trang. 162 unit test pass; kiểm tra trên Chromium gồm trang thường, khung nhúng, PDF, ô nhập và trang 20.000 đoạn. Plan: [plans/261225-1649-capture-cloze-highlight](../plans/261225-1649-capture-cloze-highlight/plan.md).
+- Adapter `anthropic`, `gemini`, `google-cloud`: cân nhắc bỏ, vì Anthropic và Gemini có endpoint tương thích OpenAI. Cần thử với key thật trước khi quyết định.
 - Build và kiểm thử cho Firefox.
 - **Xong khi:** mỗi provider có test với phản hồi ghi lại; bản Firefox qua được checklist thủ công.
 

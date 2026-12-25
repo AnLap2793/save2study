@@ -28,7 +28,7 @@ export const CONTENT_UI_STYLES = `
     --s2s-shadow: 0 6px 24px rgba(0, 0, 0, 0.5);
   }
 }
-.s2s-icon, .s2s-card { position: fixed; z-index: 2147483647; box-sizing: border-box; }
+.s2s-icon, .s2s-card, .s2s-tip { position: fixed; z-index: 2147483647; box-sizing: border-box; }
 .s2s-icon {
   width: 26px; height: 26px; padding: 4px; border-radius: 50%;
   border: 1px solid var(--s2s-border); background: var(--s2s-bg); color: var(--s2s-accent);
@@ -45,6 +45,10 @@ export const CONTENT_UI_STYLES = `
 }
 /* Thẻ nhận focus bằng code để Esc hoạt động; không cần viền focus của trình duyệt. */
 .s2s-card:focus { outline: none; }
+.s2s-tip {
+  max-width: min(320px, calc(100vw - 16px)); padding: 6px 10px; border-radius: 8px; pointer-events: none; overflow-wrap: anywhere;
+  border: 1px solid var(--s2s-border); background: var(--s2s-bg); box-shadow: var(--s2s-shadow);
+}
 .s2s-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 8px; }
 .s2s-word { font-size: 16px; font-weight: 600; word-break: break-word; }
 .s2s-speaker {

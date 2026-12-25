@@ -143,6 +143,25 @@ export async function isWordSaved(db: VocabularyDatabase, text: string): Promise
   return (await db.words.where('normalized').equals(normalized).count()) > 0;
 }
 
+const baseLanguage = (code: string) => code.toLowerCase().split(/[-_]/)[0];
+
+/**
+ * Các từ (đã chuẩn hóa, không trùng) nên tô trên một trang. Trang khai báo ngôn ngữ thì chỉ lấy từ cùng ngôn ngữ:
+ * "can" đã lưu từ tiếng Anh không nên sáng lên giữa bài tiếng Việt.
+ */
+export async function listHighlightWords(db: VocabularyDatabase, pageLang: string): Promise<string[]> {
+  const words = await db.words.orderBy('normalized').toArray();
+  const page = baseLanguage(pageLang.trim());
+  return [...new Set(words.filter((w) => !page || w.sourceLang === 'auto' || baseLanguage(w.sourceLang) === page).map((w) => w.normalized))];
+}
+
+/** Từ và nghĩa đã lưu; cùng một từ lưu ở nhiều ngôn ngữ thì lấy bản cập nhật gần nhất. */
+export async function getWordSummary(db: VocabularyDatabase, text: string): Promise<{ text: string; meaning: string | null } | null> {
+  const matches = await db.words.where('normalized').equals(normalizeText(text)).sortBy('updatedAt');
+  const word = matches[matches.length - 1];
+  return word ? { text: word.text, meaning: word.translation?.translation ?? null } : null;
+}
+
 /** Danh sách từ, mới cập nhật trước; lọc theo chuỗi con nếu có query. */
 export async function listWords(db: VocabularyDatabase, query = ''): Promise<WordEntry[]> {
   const q = normalizeText(query);

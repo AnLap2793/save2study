@@ -45,6 +45,12 @@ Rộng 340 px (hẹp hơn nếu cửa sổ nhỏ), cao tối đa 70% cửa sổ 
 - Đóng thẻ khi: click ra ngoài, nhấn Esc, cuộn trang xa.
 - **Cửa sổ tra từ** (`lookup.html`): cùng thẻ dịch, chiếm trọn cửa sổ 400×520, dùng khi menu hoặc phím tắt không hiện được thẻ trên trang (PDF, ô nhập). Tra tiếp thì dùng lại cửa sổ đang mở. Không đọc được vùng chọn hoặc đoạn quá dài thì hiện hướng dẫn thay cho thẻ.
 
+## 3a. Tô từ đã lưu trên trang
+
+- Nền xanh nhạt và gạch chân, trong suốt để đọc được trên cả nền sáng lẫn tối; không đổi màu chữ của trang.
+- Dừng chuột 200 ms trên từ thì hiện ô nhỏ "từ + nghĩa" ngay cạnh; rời chuột, cuộn, bấm hoặc gõ phím thì ẩn. Ô này không nhận chuột nên không che thao tác với trang.
+- Không tô trong mã nguồn, ô nhập và vùng soạn thảo.
+
 ## 4. Màu sắc & chữ
 
 - Có chế độ sáng và tối, theo `prefers-color-scheme`.

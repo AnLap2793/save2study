@@ -3,11 +3,19 @@ import { browser } from 'wxt/browser';
 import { CONTENT_UI_STYLES } from '../../src/content/content-ui-styles';
 import { isActiveFrame, isTopFrame } from '../../src/content/page-frames';
 import { readPlainSelectionText, readSelection } from '../../src/content/selection-reader';
+import { startSavedWordHighlighting } from '../../src/content/saved-word-highlighting';
 import { startSelectionPopup, type SelectionPopup } from '../../src/content/selection-popup-controller';
 import type { ActivateSelectionResponse, TabMessage } from '../../src/messaging/message-types';
 import { loadPublicSettings, onPublicSettingsChanged, type PublicSettings } from '../../src/storage/settings-store';
 
-async function mountPopup(ctx: ContentScriptContext, getSettings: () => PublicSettings): Promise<SelectionPopup> {
+interface MountedUi {
+  popup: SelectionPopup;
+  /** Container trong shadow root và chính shadow host, cho các phần UI khác dùng chung. */
+  root: HTMLElement;
+  host: HTMLElement;
+}
+
+async function mountUi(ctx: ContentScriptContext, getSettings: () => PublicSettings): Promise<MountedUi> {
   const ui = await createShadowRootUi(ctx, {
     name: 'save2study-ui',
     position: 'inline',
@@ -18,10 +26,10 @@ async function mountPopup(ctx: ContentScriptContext, getSettings: () => PublicSe
       style.textContent = CONTENT_UI_STYLES;
       shadow.append(style);
       container.classList.add('s2s-root');
-      return startSelectionPopup(container, shadowHost, getSettings);
+      return { popup: startSelectionPopup(container, shadowHost, getSettings), root: container, host: shadowHost };
     },
-    onRemove(popup) {
-      popup?.stop();
+    onRemove(mounted) {
+      mounted?.popup.stop();
     },
   });
   ui.mount();
@@ -33,7 +41,6 @@ export default defineContentScript({
   matches: ['<all_urls>'],
   allFrames: true,
   runAt: 'document_idle',
-  cssInjectionMode: 'ui',
   async main(ctx) {
     // Trang bao ngoài của trình xem PDF: vùng chọn nằm trong khung khác, để background mở cửa sổ tra từ.
     if (document.contentType === 'application/pdf') return;
@@ -44,8 +51,8 @@ export default defineContentScript({
       settings = next;
     });
 
-    let popup: Promise<SelectionPopup> | undefined;
-    const ensurePopup = () => (popup ??= mountPopup(ctx, () => settings));
+    let ui: Promise<MountedUi> | undefined;
+    const ensureUi = () => (ui ??= mountUi(ctx, () => settings));
 
     browser.runtime.onMessage.addListener((raw, _sender, sendResponse: (response: ActivateSelectionResponse) => void) => {
       const message = raw as TabMessage;
@@ -54,22 +61,28 @@ export default defineContentScript({
         sendResponse({ handled: false, text: readPlainSelectionText() });
         return;
       }
-      void ensurePopup().then(
-        (p) => sendResponse({ handled: p.activateSelection() }),
+      void ensureUi().then(
+        ({ popup }) => sendResponse({ handled: popup.activateSelection() }),
         () => sendResponse({ handled: false, text: readPlainSelectionText() }),
       );
       return true;
     });
 
     if (isTopFrame()) {
-      await ensurePopup();
+      const { root, host } = await ensureUi();
+      const highlighting = startSavedWordHighlighting(root, host, () => settings);
+      onPublicSettingsChanged((next) => {
+        settings = next;
+        highlighting.sync();
+      });
+      ctx.onInvalidated(() => highlighting.stop());
       return;
     }
     // Khung nhúng thường là quảng cáo hoặc trình soạn thảo: chưa bôi đen thì không chèn gì vào đó.
     const mountOnSelection = () => {
-      if (popup) return;
+      if (ui) return;
       setTimeout(() => {
-        if (!popup && readSelection(settings.maxSelectionLength)) void ensurePopup().then((p) => p.showIconForSelection());
+        if (!ui && readSelection(settings.maxSelectionLength)) void ensureUi().then(({ popup }) => popup.showIconForSelection());
       }, 0);
     };
     ctx.addEventListener(document, 'mouseup', mountOnSelection, { capture: true });

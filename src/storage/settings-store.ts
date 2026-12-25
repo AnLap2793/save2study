@@ -18,13 +18,16 @@ export interface Settings {
   clozeReview: boolean;
   /** Vùng chọn dài hơn ngưỡng này chỉ được dịch, không lưu thành từ. */
   maxSelectionLength: number;
-  /** Hostname không hiện icon; khớp cả subdomain. */
+  /** Tô các từ đã lưu khi gặp lại trên trang web. */
+  highlightSavedWords: boolean;
+  /** Hostname không hiện icon và không tô từ; khớp cả subdomain. */
   excludedDomains: string[];
 }
 
 /** Phần settings an toàn để gửi cho content script (không có API key). */
 export interface PublicSettings {
   maxSelectionLength: number;
+  highlightSavedWords: boolean;
   excludedDomains: string[];
 }
 
@@ -39,6 +42,7 @@ export const DEFAULT_SETTINGS: Settings = {
   newWordsPerDay: 10,
   clozeReview: true,
   maxSelectionLength: 60,
+  highlightSavedWords: false,
   excludedDomains: [],
 };
 
@@ -62,6 +66,7 @@ export async function loadSettings(): Promise<Settings> {
 export async function saveSettings(settings: Settings): Promise<void> {
   const publicSettings: PublicSettings = {
     maxSelectionLength: settings.maxSelectionLength,
+    highlightSavedWords: settings.highlightSavedWords,
     excludedDomains: settings.excludedDomains,
   };
   await browser.storage.local.set({
@@ -75,6 +80,7 @@ export async function loadPublicSettings(): Promise<PublicSettings> {
   const saved = (stored[PUBLIC_SETTINGS_KEY] ?? {}) as Partial<PublicSettings>;
   return {
     maxSelectionLength: saved.maxSelectionLength ?? DEFAULT_SETTINGS.maxSelectionLength,
+    highlightSavedWords: saved.highlightSavedWords ?? DEFAULT_SETTINGS.highlightSavedWords,
     excludedDomains: saved.excludedDomains ?? DEFAULT_SETTINGS.excludedDomains,
   };
 }

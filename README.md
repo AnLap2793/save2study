@@ -13,6 +13,7 @@ Bôi đen một từ → bấm icon nổi → xem nghĩa, nghe phát âm, và t�
 
 - **Bôi đen → dịch → lưu.** Từ được tự lưu cùng câu ngữ cảnh, URL và tiêu đề trang. Lưu lại cùng một từ ở trang khác sẽ gộp thêm ngữ cảnh, không tạo bản trùng và không ghi đè nghĩa bạn đã tự sửa. Có nút "Bỏ lưu" để hoàn tác.
 - **Menu chuột phải và phím tắt.** Bôi đen rồi nhấn Alt+S, hoặc bấm chuột phải và chọn "Dịch … bằng save2study". Menu dùng được cả trong file PDF và ô nhập: kết quả hiện ở cửa sổ riêng, không kèm câu ngữ cảnh.
+- **Tô từ đã lưu khi đọc web** (mặc định tắt, bật trong Cài đặt). Gặp lại từ đã lưu ở trang khác thì từ đó được tô nền; rê chuột vào để xem nghĩa.
 - **Dịch câu ngữ cảnh.** Provider AI dịch luôn cả câu trong cùng lần gọi; với Google, bấm "Dịch câu" khi cần.
 - **Chế độ chỉ dịch.** Bôi đen cả câu/đoạn dài (tối đa 500 ký tự) để xem bản dịch mà không làm đầy danh sách từ.
 - **Phát âm.** Nút loa cạnh từ: bấm lần đầu đọc thường, bấm lần nữa đọc chậm.
@@ -53,11 +54,13 @@ Mở trang **Cài đặt** (nút "Cài đặt" trong popup, hoặc chuột phả
 - Dữ liệu từ vựng và lịch ôn chỉ lưu **trên máy bạn** (IndexedDB). Không có server riêng, không thu thập dữ liệu.
 - Văn bản chỉ được gửi đi khi bạn **chủ động dịch** (bấm icon, menu chuột phải hoặc phím tắt), và khi trang ôn tập dịch một câu đã lưu chưa có bản dịch. Nơi nhận là provider bạn chọn (Google hoặc dịch vụ AI của bạn).
 - API key lưu trong `chrome.storage.local` trên máy này, không được đưa vào trang web, và chỉ gửi tới base URL bạn cấu hình. Extension không thể mã hóa key tuyệt đối an toàn — nên dùng key có giới hạn chi tiêu.
-- Có thể tắt icon trên những trang nhạy cảm (ngân hàng, email…) trong mục "Không hiện icon trên các domain". Menu chuột phải và phím tắt vẫn dùng được ở đó vì bạn phải chủ động bấm.
+- Khi bật tô từ, trang web bạn mở có thể nhận ra những từ đang được tô. Việc tô từ và xem nghĩa khi rê chuột chỉ dùng dữ liệu trên máy, không gửi gì tới provider.
+- Có thể tắt icon và tô từ trên những trang nhạy cảm (ngân hàng, email…) trong mục "Không hiện icon và không tô từ trên các domain". Menu chuột phải và phím tắt vẫn dùng được ở đó vì bạn phải chủ động bấm.
 
 ## Giới hạn đã biết
 
 - Không hoạt động trên Google Docs và các trang `chrome://`. Trong trình xem PDF của Chrome chỉ dùng được menu chuột phải.
+- Tô từ chỉ khớp đúng dạng đã lưu (lưu "run" thì không tô "running"), không chạy trong khung nhúng, và chỉ tô từ cùng ngôn ngữ mà trang khai báo.
 - Provider AI mới được kiểm bằng test với phản hồi giả lập, chưa chạy với key thật.
 - File Anki chưa được thử import vào ứng dụng Anki thật.
 

@@ -1,6 +1,6 @@
 # Menu chuột phải và phím tắt, ôn điền từ, tô sáng từ đã lưu
 
-Trạng thái: đang làm · 2026-12-25 · Nhánh: `feat/capture-and-cloze` (đợt 1), `feat/highlight-saved-words` (đợt 2, nối tiếp)
+Trạng thái: hoàn thành (chưa phát hành) · 2026-12-25 · Nhánh: `feat/capture-and-cloze` (đợt 1), `feat/highlight-saved-words` (đợt 2, nối tiếp)
 
 ## Kết quả mong muốn
 

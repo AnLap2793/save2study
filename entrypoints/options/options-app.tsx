@@ -173,7 +173,7 @@ export function OptionsApp() {
         </section>
 
         <section class="panel">
-          <h2>Khi bôi đen văn bản</h2>
+          <h2>Trên trang web</h2>
           <ShortcutHint />
           <div class="field">
             <label for="max-len">Độ dài tối đa để lưu thành từ (ký tự)</label>
@@ -191,7 +191,22 @@ export function OptionsApp() {
             </span>
           </div>
           <div class="field">
-            <label for="excluded">Không hiện icon trên các domain</label>
+            <label class="check">
+              <input
+                type="checkbox"
+                id="highlight-words"
+                checked={draft.highlightSavedWords}
+                onChange={(e) => update({ highlightSavedWords: e.currentTarget.checked })}
+              />
+              Tô từ đã lưu khi gặp lại trên trang web
+            </label>
+            <span class="muted">
+              Rê chuột vào từ được tô để xem nghĩa. Chỉ tô đúng dạng đã lưu (lưu "run" thì không tô "running"). Trang web bạn mở có thể
+              nhận ra những từ đang được tô.
+            </span>
+          </div>
+          <div class="field">
+            <label for="excluded">Không hiện icon và không tô từ trên các domain</label>
             <textarea
               id="excluded"
               placeholder={'mail.google.com\nvietcombank.com.vn'}

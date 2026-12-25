@@ -28,7 +28,7 @@ describe('settings persistence', () => {
     });
     const stored = await browser.storage.local.get('publicSettings');
     expect(JSON.stringify(stored)).not.toContain('secret-value');
-    expect(await loadPublicSettings()).toEqual({ maxSelectionLength: 60, excludedDomains: ['bank.com'] });
+    expect(await loadPublicSettings()).toEqual({ maxSelectionLength: 60, highlightSavedWords: false, excludedDomains: ['bank.com'] });
   });
 });
 

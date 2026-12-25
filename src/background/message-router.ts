@@ -4,19 +4,20 @@ import { ProviderError } from '../providers/translation-provider';
 import { loadSettings } from '../storage/settings-store';
 import type { VocabularyDatabase } from '../storage/vocabulary-database';
 import type { TranslationResult } from '../shared/translation-types';
-import { isWordSaved, saveWord, setContextSentenceTranslation, undoSaveWord } from '../storage/vocabulary-repository';
+import { announceVocabularyChange } from '../storage/vocabulary-change-signal';
+import { getWordSummary, isWordSaved, listHighlightWords, saveWord, setContextSentenceTranslation, undoSaveWord } from '../storage/vocabulary-repository';
 import { refreshDueBadge } from './badge-updater';
 import { translateSentence, translateWithCache } from './translation-service';
 
 const MAX_TEXT_LENGTH = 500;
 const MAX_SENTENCE_LENGTH = 300;
 
-/** Lỗi cập nhật badge không được làm hỏng thao tác lưu đã thành công. */
-async function refreshBadgeIgnoringErrors(db: VocabularyDatabase): Promise<void> {
+/** Cập nhật badge và báo cho các trang đang tô từ. Lỗi ở đây không được làm hỏng thao tác lưu đã thành công. */
+async function publishVocabularyChange(db: VocabularyDatabase): Promise<void> {
   try {
-    await refreshDueBadge(db);
+    await Promise.all([refreshDueBadge(db), announceVocabularyChange()]);
   } catch (err) {
-    console.warn('save2study: không cập nhật được badge', err);
+    console.warn('save2study: không báo được thay đổi', err);
   }
 }
 
@@ -67,12 +68,12 @@ export async function handleMessage(
             ...(sentenceTranslation ? { sentenceTranslation } : {}),
           },
         });
-        await refreshBadgeIgnoringErrors(db);
+        await publishVocabularyChange(db);
         return saved;
       }
       case 'unsave-word':
         await undoSaveWord(db, message.saved);
-        await refreshBadgeIgnoringErrors(db);
+        await publishVocabularyChange(db);
         return { ok: true };
       case 'translate-sentence': {
         const settings = await loadSettings();
@@ -83,11 +84,16 @@ export async function handleMessage(
         return { ok: true };
       case 'get-word-status':
         return { saved: await isWordSaved(db, message.text) };
+      case 'get-highlight-words':
+        return { words: await listHighlightWords(db, message.pageLang) };
+      case 'get-word-summary':
+        return { summary: await getWordSummary(db, message.text) };
       case 'open-options':
         // Content script không gọi được openOptionsPage nên nhờ background.
         await browser.runtime.openOptionsPage();
         return { ok: true };
       case 'refresh-badge':
+        await announceVocabularyChange();
         return { due: await refreshDueBadge(db) };
       default:
         return { error: { code: 'unknown-message', message: 'Loại message không hỗ trợ' } };
