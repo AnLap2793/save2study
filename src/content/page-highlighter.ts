@@ -1,5 +1,6 @@
 import type { WordMatch } from '../shared/saved-word-matcher';
 
+/** Màu tô nằm ở entrypoints/content/saved-word-highlight.css, dùng cùng tên này. */
 const HIGHLIGHT_NAME = 'save2study-saved-word';
 /** Trang dài vô tận hoặc từ quá phổ biến: dừng ở mức này để trang không bị chậm. */
 const MAX_HIGHLIGHTS = 3000;
@@ -10,10 +11,6 @@ const IDLE_TIMEOUT_MS = 2000;
 /** Không tô trong mã nguồn, ô nhập, vùng soạn thảo và UI của chính extension. */
 const SKIPPED_SELECTOR =
   'script, style, noscript, textarea, input, select, code, kbd, samp, save2study-ui, [contenteditable]:not([contenteditable="false"])';
-
-const HIGHLIGHT_CSS = `@media screen {
-  ::highlight(${HIGHLIGHT_NAME}) { background-color: rgba(37, 99, 235, 0.16); text-decoration: underline 2px rgba(37, 99, 235, 0.7); }
-}`;
 
 interface PlacedMatch {
   word: string;
@@ -51,9 +48,6 @@ function caretAt(x: number, y: number): { node: Node; offset: number } | null {
 export function startPageHighlighter(findMatches: (text: string) => WordMatch[]): PageHighlighter {
   const highlight = new Highlight();
   const placed = new WeakMap<Node, PlacedMatch[]>();
-  const sheet = new CSSStyleSheet();
-  sheet.replaceSync(HIGHLIGHT_CSS);
-  document.adoptedStyleSheets = [...document.adoptedStyleSheets, sheet];
   CSS.highlights.set(HIGHLIGHT_NAME, highlight);
 
   /** Phần trang chờ quét: nội dung mới, nội dung đổi, và nội dung đã gỡ (để bỏ đánh dấu). */
@@ -148,7 +142,6 @@ export function startPageHighlighter(findMatches: (text: string) => WordMatch[])
       if (idleId !== 0) cancelIdleCallback(idleId);
       highlight.clear();
       CSS.highlights.delete(HIGHLIGHT_NAME);
-      document.adoptedStyleSheets = document.adoptedStyleSheets.filter((s) => s !== sheet);
     },
   };
 }

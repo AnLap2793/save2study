@@ -14,7 +14,8 @@ const WINDOW_CARD_STYLES = `
 `;
 
 const NO_SELECTION_MESSAGE =
-  'Phím tắt không đọc được vùng chọn ở trang này. Hãy bôi đen từ, bấm chuột phải rồi chọn "Dịch … bằng save2study".';
+  'Phím tắt không đọc được vùng chọn ở trang này. Nếu extension vừa được cài hoặc cập nhật, hãy tải lại trang rồi thử lại. ' +
+  'Với file PDF, hãy bôi đen từ, bấm chuột phải rồi chọn "Dịch … bằng save2study".';
 const UNSUPPORTED_MESSAGE = `Chỉ dịch được đoạn có chữ và dài tối đa ${MAX_TRANSLATE_ONLY_LENGTH} ký tự. Hãy bôi đen đoạn ngắn hơn.`;
 
 const session = createLookupSession(() => window.close());

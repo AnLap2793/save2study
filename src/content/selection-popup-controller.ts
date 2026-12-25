@@ -90,6 +90,7 @@ export function startSelectionPopup(root: HTMLElement, host: HTMLElement, getSet
       contextSentence: selection.mode === 'save' ? extractContextSentence(selection.range) : '',
       url: location.href,
       title: document.title,
+      fallbackLang: document.documentElement.lang || undefined,
     });
   }
 

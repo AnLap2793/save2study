@@ -12,7 +12,7 @@ Bôi đen một từ → bấm icon nổi → xem nghĩa, nghe phát âm, và t�
 ## Tính năng
 
 - **Bôi đen → dịch → lưu.** Từ được tự lưu cùng câu ngữ cảnh, URL và tiêu đề trang. Lưu lại cùng một từ ở trang khác sẽ gộp thêm ngữ cảnh, không tạo bản trùng và không ghi đè nghĩa bạn đã tự sửa. Có nút "Bỏ lưu" để hoàn tác.
-- **Menu chuột phải và phím tắt.** Bôi đen rồi nhấn Alt+S, hoặc bấm chuột phải và chọn "Dịch … bằng save2study". Menu dùng được cả trong file PDF và ô nhập: kết quả hiện ở cửa sổ riêng, không kèm câu ngữ cảnh.
+- **Menu chuột phải và phím tắt.** Bôi đen rồi nhấn Alt+S, hoặc bấm chuột phải và chọn "Dịch … bằng save2study". Trong file PDF và ô nhập, menu hiện kết quả ở cửa sổ riêng, không kèm câu ngữ cảnh.
 - **Tô từ đã lưu khi đọc web** (mặc định tắt, bật trong Cài đặt). Gặp lại từ đã lưu ở trang khác thì từ đó được tô nền; rê chuột vào để xem nghĩa.
 - **Dịch câu ngữ cảnh.** Provider AI dịch luôn cả câu trong cùng lần gọi; với Google, bấm "Dịch câu" khi cần.
 - **Chế độ chỉ dịch.** Bôi đen cả câu/đoạn dài (tối đa 500 ký tự) để xem bản dịch mà không làm đầy danh sách từ.
@@ -61,6 +61,7 @@ Mở trang **Cài đặt** (nút "Cài đặt" trong popup, hoặc chuột phả
 
 - Không hoạt động trên Google Docs và các trang `chrome://`. Trong trình xem PDF của Chrome chỉ dùng được menu chuột phải.
 - Tô từ chỉ khớp đúng dạng đã lưu (lưu "run" thì không tô "running"), không chạy trong khung nhúng, và chỉ tô từ cùng ngôn ngữ mà trang khai báo.
+- Menu chuột phải và phím tắt mới được kiểm bằng sự kiện giả lập trong Chromium, chưa bấm thử trên menu thật, nhất là trong file PDF.
 - Provider AI mới được kiểm bằng test với phản hồi giả lập, chưa chạy với key thật.
 - File Anki chưa được thử import vào ứng dụng Anki thật.
 

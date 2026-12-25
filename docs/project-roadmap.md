@@ -48,7 +48,7 @@
 
 ## Giai đoạn 3 — Mở rộng
 
-- Đã làm (2026-12-25, chưa phát hành): menu chuột phải và phím tắt, ôn điền từ vào câu, tô từ đã lưu trên trang. 162 unit test pass; kiểm tra trên Chromium gồm trang thường, khung nhúng, PDF, ô nhập và trang 20.000 đoạn. Plan: [plans/261225-1649-capture-cloze-highlight](../plans/261225-1649-capture-cloze-highlight/plan.md).
+- Đã làm (2026-12-25, chưa phát hành): menu chuột phải và phím tắt, ôn điền từ vào câu, tô từ đã lưu trên trang. 162 unit test pass; kiểm tra trên Chromium gồm trang thường, khung nhúng, ô nhập và trang 20.000 đoạn. Thao tác bấm menu, nhấn phím tắt và chọn chữ trong PDF mới được giả lập, cần thử tay. Plan: [plans/261225-1649-capture-cloze-highlight](../plans/261225-1649-capture-cloze-highlight/plan.md).
 - Adapter `anthropic`, `gemini`, `google-cloud`: cân nhắc bỏ, vì Anthropic và Gemini có endpoint tương thích OpenAI. Cần thử với key thật trước khi quyết định.
 - Build và kiểm thử cho Firefox.
 - **Xong khi:** mỗi provider có test với phản hồi ghi lại; bản Firefox qua được checklist thủ công.

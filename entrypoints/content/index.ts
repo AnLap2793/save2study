@@ -1,3 +1,4 @@
+import './saved-word-highlight.css';
 import type { ContentScriptContext } from 'wxt/utils/content-script-context';
 import { browser } from 'wxt/browser';
 import { CONTENT_UI_STYLES } from '../../src/content/content-ui-styles';

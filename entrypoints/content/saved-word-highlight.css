@@ -1,0 +1,8 @@
+/* Chrome chèn file này qua manifest, nên trang thay adoptedStyleSheets hay sửa <head> cũng không làm mất màu tô.
+   Tên phải trùng HIGHLIGHT_NAME trong src/content/page-highlighter.ts; không có vùng nào được tô thì quy tắc này vô hại. */
+@media screen {
+  ::highlight(save2study-saved-word) {
+    background-color: rgba(37, 99, 235, 0.16);
+    text-decoration: underline 2px rgba(37, 99, 235, 0.7);
+  }
+}

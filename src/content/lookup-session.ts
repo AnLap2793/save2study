@@ -16,6 +16,8 @@ export interface LookupTarget {
   contextSentence: string;
   url: string;
   title: string;
+  /** Ngôn ngữ để đọc từ khi provider không phát hiện được. */
+  fallbackLang?: string;
 }
 
 interface ActiveLookup extends LookupTarget {
@@ -88,7 +90,7 @@ export function createLookupSession(onClose: () => void): LookupSession {
     card.showResult(lookup.text, lookup.translation, errorMessage, 'saving', {
       sentence: lookup.contextSentence,
       sentenceTranslation: lookup.sentenceTranslation,
-      fallbackLang: document.documentElement.lang || undefined,
+      fallbackLang: lookup.fallbackLang,
     });
     card.element.focus({ preventScroll: true });
     // "Thử lại" thành công sau khi từ đã được lưu lúc chưa có nghĩa: lưu lần nữa để bổ sung nghĩa.
