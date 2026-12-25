@@ -37,7 +37,7 @@ Thị trường đã có nhiều extension dịch khi bôi đen (Google Translat
 | F10 | Badge trên icon extension hiển thị số từ cần ôn | Giai đoạn 2 |
 | F11 | Export/Import JSON, export CSV và Anki | Giai đoạn 2 |
 | F12 | Adapter riêng cho Anthropic, Gemini, Google Cloud Translation | Giai đoạn 3 |
-| F13 | Menu chuột phải + phím tắt (dự phòng khi icon nổi không hoạt động) | Giai đoạn 3 |
+| F13 | Menu chuột phải + phím tắt (dự phòng khi icon nổi không hoạt động) | Đã làm |
 | F14 | Tô sáng từ đã lưu khi gặp lại trên trang khác | Giai đoạn 3 |
 | F15 | Bản build cho Firefox | Giai đoạn 3 |
 | F16 | Dịch câu ngữ cảnh: AI dịch luôn khi lưu; Google dịch khi bấm "Dịch câu"; tự dịch ở mặt sau flashcard nếu chưa có | Đã làm (sau giai đoạn 2) |
@@ -47,13 +47,14 @@ Thị trường đã có nhiều extension dịch khi bôi đen (Google Translat
 | F20 | Hoàn tác lần chấm, sửa nghĩa và xóa từ ngay trong lúc ôn | Đã làm (sau giai đoạn 2) |
 | F21 | Ghi lịch sử từng lần ôn, có trong bản sao lưu JSON | Đã làm (sau giai đoạn 2) |
 | F22 | Nhắc sao lưu khi 14 ngày chưa export JSON | Đã làm (sau giai đoạn 2) |
+| F23 | Ôn từ đã quen bằng cách điền vào câu đã lưu; mỗi lần ôn đổi câu | Đã làm |
 
 ## 5. Yêu cầu phi chức năng
 
 - **Hiệu năng:** content script chạy trên mọi tab nên phải nhẹ; không tải framework UI nặng vào trang.
 - **Cô lập giao diện:** UI chèn vào trang nằm trong Shadow DOM, không bị CSS của trang làm vỡ và không làm vỡ trang.
 - **Bảo mật:** API key chỉ nằm trong background và `chrome.storage.local`; không bao giờ đưa vào content script.
-- **Quyền riêng tư:** chỉ gửi văn bản ra ngoài khi người dùng click icon; có danh sách domain loại trừ; có privacy policy.
+- **Quyền riêng tư:** chỉ gửi văn bản ra ngoài khi người dùng chủ động dịch (icon, menu, phím tắt) hoặc khi trang ôn tập dịch câu đã lưu còn thiếu bản dịch; có danh sách domain loại trừ; có privacy policy.
 - **Offline-first:** dữ liệu từ vựng lưu cục bộ (IndexedDB), xem và ôn được khi không có mạng.
 - **Chi phí:** cache kết quả dịch theo khóa (từ chuẩn hóa + cặp ngôn ngữ + provider) để không gọi API lặp lại.
 
@@ -62,7 +63,7 @@ Thị trường đã có nhiều extension dịch khi bôi đen (Google Translat
 - Backend, tài khoản người dùng, đồng bộ qua cloud.
 - Dịch cả trang hoặc dịch phụ đề video.
 - Ứng dụng mobile.
-- Tính năng này hoạt động trên Google Docs (vẽ bằng canvas) và trình xem PDF mặc định của Chrome — chỉ có thể hỗ trợ một phần qua menu chuột phải/phím tắt.
+- Google Docs (vẽ bằng canvas). Trình xem PDF của Chrome chỉ hỗ trợ một phần: tra được bằng menu chuột phải nhưng không có câu ngữ cảnh.
 
 ## 7. Tiêu chí chấp nhận MVP
 

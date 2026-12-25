@@ -27,6 +27,13 @@ export function classifySelectionText(text: string, saveMaxLength: number): Sele
   return text.length <= MAX_TRANSLATE_ONLY_LENGTH ? 'translate-only' : null;
 }
 
+/** Text đang bôi đen dù không đủ điều kiện hiện icon (vd. quá dài); rỗng nếu nằm trong ô nhập. */
+export function readPlainSelectionText(): string {
+  const selection = window.getSelection();
+  if (!selection || isEditable(selection.anchorNode) || isEditable(document.activeElement)) return '';
+  return collapseWhitespace(selection.toString());
+}
+
 /** Đọc vùng chọn hiện tại; null nếu không hợp lệ để hiện icon. */
 export function readSelection(saveMaxLength: number): SelectionInfo | null {
   const selection = window.getSelection();

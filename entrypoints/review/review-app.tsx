@@ -23,7 +23,7 @@ function upcomingText(upcoming: { nextDueAt?: number; waitingNew: number } | nul
 /** Trang ôn tập: lật thẻ bằng Space, chấm bằng phím 1–4, hoàn tác bằng Z. */
 export function ReviewApp() {
   const session = useReviewSession();
-  const { queue, revealed, reviewedCount, history } = session.state;
+  const { queue, revealed, reviewedCount, history, clozeEnabled } = session.state;
   const current = queue?.[0];
 
   // Đăng ký một lần: các thao tác chỉ đọc ref nên không bị state cũ.
@@ -88,7 +88,8 @@ export function ReviewApp() {
             key={`${current.id}:${reviewedCount}`}
             word={current.word}
             revealed={revealed}
-            onSentenceTranslated={(text) => session.applySentenceTranslation(current.id, text)}
+            clozeEnabled={clozeEnabled}
+            onSentenceTranslated={(context, text) => session.applySentenceTranslation(current.id, context, text)}
             onEditMeaning={(meaning) => void session.editMeaning(current.id, meaning)}
             onDelete={() => confirmRemove(current.word)}
           />

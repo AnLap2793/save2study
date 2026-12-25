@@ -43,6 +43,7 @@ Rộng 340 px (hẹp hơn nếu cửa sổ nhỏ), cao tối đa 70% cửa sổ 
 - Từ và câu đã lưu từ trước: hiện "✓ Đã có trong danh sách", không có nút "Bỏ lưu" vì lần tra này không thêm gì để hoàn tác.
 - Lỗi provider: hiện thông báo ngắn kèm nút "Thử lại" và link mở options; vẫn cho lưu từ chưa có bản dịch.
 - Đóng thẻ khi: click ra ngoài, nhấn Esc, cuộn trang xa.
+- **Cửa sổ tra từ** (`lookup.html`): cùng thẻ dịch, chiếm trọn cửa sổ 400×520, dùng khi menu hoặc phím tắt không hiện được thẻ trên trang (PDF, ô nhập). Tra tiếp thì dùng lại cửa sổ đang mở. Không đọc được vùng chọn hoặc đoạn quá dài thì hiện hướng dẫn thay cho thẻ.
 
 ## 4. Màu sắc & chữ
 
@@ -52,7 +53,8 @@ Rộng 340 px (hẹp hơn nếu cửa sổ nhỏ), cao tối đa 70% cửa sổ 
 
 ## 5. Trang ôn tập (flashcard)
 
-- Mặt trước: từ + nút loa + câu ngữ cảnh gần nhất, từ trong câu được in đậm và gạch chân. Bấm loa không lật thẻ; khi loa đang được focus, Enter đọc từ còn Space vẫn lật thẻ.
+- Mặt trước: từ + nút loa + một câu ngữ cảnh (lần đầu là câu mới nhất, mỗi lần chấm lùi về câu cũ hơn), từ trong câu được in đậm và gạch chân. Bấm loa không lật thẻ; khi loa đang được focus, Enter đọc từ còn Space vẫn lật thẻ.
+- Thẻ điền từ (từ đã quen): mặt trước là câu đã che mọi chỗ có từ và nghĩa làm gợi ý; không có nút loa vì sẽ đọc ra đáp án. Ô trống rộng cố định để không lộ độ dài từ. Mặt sau giống thẻ thường.
 - Mặt sau: đáp án (phiên âm, nghĩa, bản dịch câu) căn giữa như mặt trước, phần đọc thêm căn trái. Gồm phiên âm, từ loại, nghĩa, nghĩa trong câu (nếu có), bản dịch câu, định nghĩa, ví dụ, link về trang gốc.
 - Bản dịch câu **không bao giờ** hiện ở mặt trước (lộ đáp án). Nếu chưa có, mặt sau hiện "Đang dịch câu…" rồi bản dịch; lỗi thì hiện nút "Dịch câu" để thử lại.
 - Bốn nút chấm điểm Quên / Khó / Được / Dễ (phím 1–4); mỗi nút có màu riêng và hiện khoảng thời gian tới lần ôn kế ("1 phút", "8 ngày"). Hàng nút dính đáy cửa sổ để chấm được mà không phải cuộn.

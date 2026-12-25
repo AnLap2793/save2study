@@ -57,7 +57,7 @@ export function WordListItem({ word, now, onDelete, onEditMeaning }: Props) {
           ) : null}
           <h2>Ngữ cảnh ({word.contexts.length})</h2>
           <ul class="context-list">
-            {/* Mới nhất trước: đó là câu xuất hiện trên flashcard. */}
+            {/* Mới nhất trước. */}
             {[...word.contexts].reverse().map((c) => (
               <li key={c.savedAt}>
                 {c.sentence ? (

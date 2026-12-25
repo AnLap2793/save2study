@@ -14,6 +14,8 @@ export interface Settings {
   targetLang: string;
   /** Số từ mới tối đa đưa vào ôn mỗi ngày; 0 là tạm ngừng học từ mới. */
   newWordsPerDay: number;
+  /** Từ đã quen được ôn bằng cách điền vào câu thay vì xem từ đoán nghĩa. */
+  clozeReview: boolean;
   /** Vùng chọn dài hơn ngưỡng này chỉ được dịch, không lưu thành từ. */
   maxSelectionLength: number;
   /** Hostname không hiện icon; khớp cả subdomain. */
@@ -35,6 +37,7 @@ export const DEFAULT_SETTINGS: Settings = {
   },
   targetLang: 'vi',
   newWordsPerDay: 10,
+  clozeReview: true,
   maxSelectionLength: 60,
   excludedDomains: [],
 };

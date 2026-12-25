@@ -1,11 +1,12 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { sendMessage } from '../../src/messaging/send-message';
 import { advanceQueue } from '../../src/srs/review-queue';
+import type { WordContext } from '../../src/shared/translation-types';
 import { gradeCard, type ReviewGrade } from '../../src/srs/review-scheduler';
 import { loadReviewPlan, saveReview, undoReview, type ReviewPlan } from '../../src/storage/review-repository';
 import { loadSettings } from '../../src/storage/settings-store';
 import { getVocabularyDatabase, type WordEntry } from '../../src/storage/vocabulary-database';
-import { deleteWord, updateWordMeaning } from '../../src/storage/vocabulary-repository';
+import { deleteWord, isSameContext, updateWordMeaning } from '../../src/storage/vocabulary-repository';
 
 interface QueuedWord {
   id: number;
@@ -18,6 +19,7 @@ interface SessionState {
   queue: QueuedWord[] | null;
   revealed: boolean;
   reviewedCount: number;
+  clozeEnabled: boolean;
   /** Các lần chấm trong phiên, mới nhất ở cuối, để hoàn tác lần lượt. */
   history: { logId: number; wordId: number }[];
 }
@@ -28,7 +30,7 @@ const refreshBadge = () => void sendMessage({ type: 'refresh-badge' });
 /** Trạng thái và thao tác của một phiên ôn: lật, chấm, hoàn tác, sửa nghĩa, xóa từ. */
 export function useReviewSession() {
   const db = getVocabularyDatabase();
-  const [state, setState] = useState<SessionState>({ queue: null, revealed: false, reviewedCount: 0, history: [] });
+  const [state, setState] = useState<SessionState>({ queue: null, revealed: false, reviewedCount: 0, clozeEnabled: false, history: [] });
   const [error, setError] = useState<string | null>(null);
   /** Tình hình sau khi hết thẻ: khi nào có từ kế tiếp, còn bao nhiêu từ mới chờ. */
   const [upcoming, setUpcoming] = useState<Pick<ReviewPlan, 'nextDueAt' | 'waitingNew'> | null>(null);
@@ -55,13 +57,16 @@ export function useReviewSession() {
     }
   }
 
-  const loadPlan = async () => loadReviewPlan(db, (await loadSettings()).newWordsPerDay);
+  async function loadPlan() {
+    const { newWordsPerDay, clozeReview } = await loadSettings();
+    return { ...(await loadReviewPlan(db, newWordsPerDay)), clozeReview };
+  }
 
   const load = () =>
     exclusive(async () => {
       const plan = await loadPlan();
       setUpcoming(plan);
-      commit({ queue: plan.words.map(toQueued), revealed: false });
+      commit({ queue: plan.words.map(toQueued), revealed: false, clozeEnabled: plan.clozeReview });
     });
 
   useEffect(() => void load(), []);
@@ -131,13 +136,13 @@ export function useReviewSession() {
       refreshBadge();
     });
 
-  /** Ghi bản dịch câu mới vào ngữ cảnh gần nhất của thẻ trong hàng đợi (DB đã được lưu trước đó). */
-  function applySentenceTranslation(wordId: number, text: string) {
+  /** Ghi bản dịch câu mới vào đúng ngữ cảnh của thẻ trong hàng đợi (DB đã được lưu trước đó). */
+  function applySentenceTranslation(wordId: number, context: WordContext, text: string) {
     commit({
       queue:
         latest.current.queue?.map((item) => {
           if (item.id !== wordId) return item;
-          const contexts = item.word.contexts.map((c, i, all) => (i === all.length - 1 ? { ...c, sentenceTranslation: text } : c));
+          const contexts = item.word.contexts.map((c) => (isSameContext(c, context) ? { ...c, sentenceTranslation: text } : c));
           return { ...item, word: { ...item.word, contexts } };
         }) ?? null,
     });

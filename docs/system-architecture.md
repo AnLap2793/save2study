@@ -40,6 +40,8 @@ Extension theo chuẩn **Chrome Manifest V3**, dựng bằng **WXT** (framework 
 - Bỏ qua khi: vùng chọn rỗng, không có chữ cái, dài hơn 500 ký tự, nằm trong `input`/`textarea`/`contenteditable`, hoặc domain nằm trong danh sách loại trừ.
 - Định vị icon bằng `range.getBoundingClientRect()`; tự lật vị trí khi sát mép viewport.
 - Render UI bằng `createShadowRootUi` của WXT để cô lập CSS.
+- Chạy trong mọi khung (`allFrames`), nhưng khung nhúng chỉ dựng UI khi có vùng chọn hợp lệ, để không chèn gì vào quảng cáo hay trình soạn thảo. Trang loại trừ thì mọi khung bên trong cũng bị loại trừ.
+- Luồng dịch → lưu → bỏ lưu nằm ở [`lookup-session.ts`](../src/content/lookup-session.ts), dùng chung cho thẻ nổi và cửa sổ tra từ.
 - **Lấy câu ngữ cảnh:** từ node chứa vùng chọn, đi lên block cha gần nhất, lấy `textContent` rồi tách câu bằng `Intl.Segmenter` (granularity `sentence`), chọn câu chứa vùng chọn. Giới hạn 300 ký tự.
 - **Không** giữ API key và **không** gọi mạng trực tiếp; mọi thứ đi qua background.
 - **Phát âm:** dùng Web Speech API (`speechSynthesis`) ngay trong content script (và trong trang ôn tập, popup) — không cần quyền, key hay endpoint riêng. Ngôn ngữ đọc lấy từ `detectedSourceLang` của provider, dự phòng `lang` của trang rồi `en`. [`pickVoice`](../src/shared/pronunciation.ts) ưu tiên giọng khớp đủ locale, rồi giọng "Google …" (giọng mạng của Chrome, gần với Google Dịch).
@@ -50,11 +52,14 @@ Extension theo chuẩn **Chrome Manifest V3**, dựng bằng **WXT** (framework 
 - Service worker MV3 có thể bị tắt bất kỳ lúc nào: không giữ trạng thái trong biến toàn cục, mọi trạng thái cần thiết đọc lại từ storage.
 - Badge số từ cần ôn ([`badge-updater.ts`](../src/background/badge-updater.ts)) được tính lại khi: extension cài/khởi động, alarm `refresh-due-badge` mỗi 30 phút (alarm chỉ tạo nếu chưa có), sau `save-word`/`unsave-word`, và khi trang extension gửi `refresh-badge` (ôn, hoàn tác, xóa, import, đổi cài đặt). Lỗi cập nhật badge không làm hỏng thao tác lưu.
 
+- **Menu chuột phải và phím tắt** ([`selection-command.ts`](../src/background/selection-command.ts)): gửi `activate-selection` tới khung được bấm (menu) hoặc mọi khung (phím tắt, chỉ khung đang focus trả lời). Không khung nào xử lý được thì mở `lookup.html`; text truyền qua `storage.session` để không nằm trong lịch sử duyệt web. Phím tắt không đọc được vùng chọn trong PDF vì Chrome chỉ đưa text cho menu.
+
 ### 2.3 Extension pages
 
 - **popup:** số từ cần ôn + nút "Ôn tập" (mở `review.html` trong tab mới), nhắc sao lưu, danh sách từ (tìm, xem ngữ cảnh, sửa nghĩa, xóa).
 - **options:** cấu hình provider và ngôn ngữ, số từ mới mỗi ngày, danh sách domain loại trừ, export JSON/CSV/Anki và import JSON.
-- **review:** phiên flashcard cho các từ đến hạn. Thẻ chấm xong mà đến hạn lại trong 20 phút (vd. "Quên" → 1 phút) được xếp cuối hàng đợi để gặp lại trong phiên ([`review-queue.ts`](../src/srs/review-queue.ts)). Trạng thái phiên và các thao tác chấm, hoàn tác, sửa, xóa nằm trong [`use-review-session.ts`](../entrypoints/review/use-review-session.ts); mọi thao tác ghi DB dùng chung một khóa để phím bấm nhanh không chạy chồng.
+- **lookup:** cửa sổ tra từ cho menu và phím tắt.
+- **review:** phiên flashcard cho các từ đến hạn. [`card-face.ts`](../src/srs/card-face.ts) chọn câu và kiểu thẻ (thường hoặc điền từ) chỉ dựa vào dữ liệu của từ, nên tải lại hay hoàn tác vẫn ra đúng thẻ cũ. Thẻ điền từ cần `state = Review`, `reps ≥ 3`, có nghĩa, và từ khớp nguyên vẹn trong câu. Thẻ chấm xong mà đến hạn lại trong 20 phút (vd. "Quên" → 1 phút) được xếp cuối hàng đợi để gặp lại trong phiên ([`review-queue.ts`](../src/srs/review-queue.ts)). Trạng thái phiên và các thao tác chấm, hoàn tác, sửa, xóa nằm trong [`use-review-session.ts`](../entrypoints/review/use-review-session.ts); mọi thao tác ghi DB dùng chung một khóa để phím bấm nhanh không chạy chồng.
 
 Các trang extension đọc/ghi Dexie trực tiếp (cùng origin) rồi gửi `refresh-badge` để background cập nhật badge.
 
@@ -109,6 +114,8 @@ Nguồn: [`src/messaging/message-types.ts`](../src/messaging/message-types.ts). 
 | `refresh-badge` | `{}` | `{ due }` — trang extension gửi sau khi tự sửa DB (ôn, xóa, import) |
 | `translate-sentence` | `{ text }` (≤ 500 ký tự) | `{ translation }` — dịch câu ngữ cảnh hoặc đoạn ở chế độ chỉ dịch |
 | `save-sentence-translation` | `{ wordId, context: { url, sentence }, sentenceTranslation }` | `{ ok }` — gắn bản dịch vào ngữ cảnh khớp url + câu |
+
+Background gửi tới content script một loại message (`TabMessage`): `activate-selection` `{ focusedFrameOnly }` → `{ handled, text? }`.
 
 ## 4. Lớp provider
 
@@ -220,7 +227,7 @@ Cache dịch chỉ dùng khi **không** có câu ngữ cảnh hoặc provider kh
 
 - Key chỉ được đọc trong background và trang options; content script chỉ đọc `publicSettings`. Đây là quy ước trong code: Chrome mặc định vẫn cho content script truy cập `storage.local`. Muốn chặn bằng `setAccessLevel` thì phải chuyển việc đọc `publicSettings` sang message trước, nếu không content script sẽ hỏng.
 - Không có cách mã hóa key thật sự an toàn ở phía client; tài liệu và UI options phải nói rõ điều này.
-- Văn bản chỉ được gửi ra ngoài khi người dùng click icon, không gửi tự động khi bôi đen.
+- Văn bản chỉ được gửi ra ngoài khi người dùng chủ động dịch (icon, menu, phím tắt) hoặc khi trang ôn tập dịch câu đã lưu còn thiếu bản dịch; không gửi tự động khi bôi đen.
 - Danh sách domain loại trừ mặc định gợi ý: trang ngân hàng, email, trình quản lý mật khẩu (người dùng tự sửa).
 - Không dùng `eval`, không tải script từ xa (MV3 cấm sẵn).
 
@@ -232,15 +239,16 @@ Nguồn: [`wxt.config.ts`](../wxt.config.ts).
 |---|---|---|
 | `storage` | Cấu hình, key | Đã khai báo |
 | `unlimitedStorage` | IndexedDB không bị giới hạn khi kho từ lớn | Đã khai báo |
-| content script `matches: ["<all_urls>"]` | Bắt bôi đen trên mọi trang (chỉ frame chính) | Đã khai báo |
+| content script `matches: ["<all_urls>"]` | Bắt bôi đen trên mọi trang, kể cả khung nhúng | Đã khai báo |
 | `host_permissions` | `translate.googleapis.com`, `api.openai.com` | Đã khai báo |
 | `optional_host_permissions: ["<all_urls>"]` | Base URL tùy chỉnh; trang options xin quyền `{scheme}://{host}/*` khi lưu | Đã khai báo |
 | `alarms` | Cập nhật badge số từ đến hạn | Đã khai báo |
-| `contextMenus` | Menu chuột phải | Giai đoạn 3 |
+| `contextMenus` | Menu chuột phải | Đã khai báo |
 
 ## 8. Giới hạn đã biết
 
 - Google Docs vẽ chữ bằng canvas: không đọc được vùng chọn.
-- Trình xem PDF mặc định của Chrome và các trang `chrome://`, Chrome Web Store: content script không chạy.
-- Iframe khác origin: chỉ hoạt động nếu bật `all_frames` (cân nhắc chi phí hiệu năng).
+- Trình xem PDF của Chrome: chỉ dùng được menu chuột phải, không có câu ngữ cảnh.
+- Các trang `chrome://`, Chrome Web Store: content script không chạy.
+- Khung `about:blank`/`srcdoc`: content script không chạy, chỉ dùng được menu chuột phải.
 - Các trường hợp trên dự phòng bằng menu chuột phải / phím tắt (giai đoạn 3).

@@ -1,5 +1,7 @@
 import { useState } from 'preact/hooks';
+import { chooseCardFace } from '../../src/srs/card-face';
 import { splitSentenceByWord } from '../../src/srs/highlight-word-in-sentence';
+import type { WordContext } from '../../src/shared/translation-types';
 import type { WordEntry } from '../../src/storage/vocabulary-database';
 import { safeHref } from '../../src/ui/safe-href';
 import { speechLangForWord } from '../../src/shared/pronunciation';
@@ -10,19 +12,39 @@ import { useSentenceTranslation } from './use-sentence-translation';
 interface Props {
   word: WordEntry;
   revealed: boolean;
+  /** Cho phép kiểu điền từ với những từ đã quen. */
+  clozeEnabled: boolean;
   /** Gọi khi câu ngữ cảnh vừa được dịch và lưu, để trang cập nhật dữ liệu đang giữ. */
-  onSentenceTranslated(text: string): void;
+  onSentenceTranslated(context: WordContext, text: string): void;
   onEditMeaning(meaning: string): void;
   onDelete(): void;
 }
 
-/** Mặt trước: từ + câu ngữ cảnh gần nhất. Mặt sau: nghĩa và chi tiết. */
-export function Flashcard({ word, revealed, onSentenceTranslated, onEditMeaning, onDelete }: Props) {
+/** Che cả độ dài từ: ô trống luôn rộng như nhau. */
+const ClozeBlank = () => <span class="cloze-blank" role="img" aria-label="chỗ trống" />;
+
+/**
+ * Thẻ thường: mặt trước là từ và câu ngữ cảnh, mặt sau là nghĩa và chi tiết.
+ * Thẻ điền từ: mặt trước là câu đã che từ kèm nghĩa làm gợi ý; mặt sau giống thẻ thường.
+ */
+export function Flashcard({ word, revealed, clozeEnabled, onSentenceTranslated, onEditMeaning, onDelete }: Props) {
   const [editing, setEditing] = useState(false);
-  const context = word.contexts[word.contexts.length - 1];
+  const { context, cloze } = chooseCardFace(word, clozeEnabled);
   const t = word.translation;
   const meta = [t?.phonetic && `/${t.phonetic.replace(/^\/|\/$/g, '')}/`, t?.partOfSpeech].filter(Boolean).join(' · ');
-  const sentence = useSentenceTranslation(word.id, context, revealed, onSentenceTranslated);
+  const sentence = useSentenceTranslation(word.id, context, revealed, (text) => context && onSentenceTranslated(context, text));
+
+  if (cloze && !revealed) {
+    return (
+      <div class="flashcard">
+        <div class="flashcard-label flashcard-cloze-title">Từ nào còn thiếu?</div>
+        <div class="flashcard-cloze">{cloze.map((part, i) => (part.highlight ? <ClozeBlank key={i} /> : <span key={i}>{part.text}</span>))}</div>
+        <div class="flashcard-cloze-hint">
+          <span class="muted">Nghĩa:</span> {t?.translation}
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div class="flashcard">

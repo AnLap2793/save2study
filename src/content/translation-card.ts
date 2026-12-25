@@ -26,7 +26,8 @@ export interface CardContext {
 
 export interface TranslationCard {
   element: HTMLDivElement;
-  showLoading(title: string, anchor: DOMRect): void;
+  /** `anchor` null: thẻ nằm cố định trong trang, không cần đặt vị trí. */
+  showLoading(title: string, anchor: DOMRect | null): void;
   showResult(word: string, result: TranslationResult | null, errorMessage: string | null, saveState: SaveState, context: CardContext): void;
   /** Chế độ chỉ dịch: hiện đoạn gốc và bản dịch, không có trạng thái lưu. */
   showPassageResult(original: string, translation: string | null, errorMessage: string | null): void;

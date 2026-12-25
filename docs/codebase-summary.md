@@ -1,6 +1,6 @@
 # Tóm tắt codebase
 
-> Cập nhật: 2026-11-20 — giai đoạn 0, 1 (MVP) và 2 (học) đã triển khai.
+> Cập nhật: 2026-12-25 — giai đoạn 0, 1 (MVP) và 2 (học) đã triển khai.
 
 ## Công nghệ
 
@@ -12,6 +12,7 @@ WXT 0.21 (Chrome MV3) · TypeScript strict · Preact 10 (trang extension) · DOM
 entrypoints/                 điểm vào WXT (mỗi file/thư mục = một phần của extension)
   background.ts              service worker: nhận message, alarm cập nhật badge
   content/index.ts           gắn shadow root UI vào mọi trang, khởi động selection-popup-controller
+  lookup/                    cửa sổ tra từ khi menu/phím tắt không hiện được thẻ trên trang
   options/                   trang cài đặt (Preact): provider, key, ngôn ngữ, số từ mới mỗi ngày, domain loại trừ, export/import
   popup/                     popup: số từ cần ôn + nút ôn tập, nhắc sao lưu, danh sách từ kèm lần ôn kế, tìm kiếm, sửa nghĩa, xóa
   review/                    trang ôn tập flashcard (Space lật, phím 1–4 chấm, Z hoàn tác, sửa/xóa từ, tự dịch câu khi lật); use-review-session giữ trạng thái phiên
@@ -19,9 +20,12 @@ src/
   background/
     message-router.ts        xử lý từng loại message, không bao giờ throw (trả { error })
     translation-service.ts   provider + cache dịch
+    selection-command.ts     menu chuột phải + phím tắt: nhờ content script, không được thì mở cửa sổ tra từ
     badge-updater.ts         đếm từ cần ôn, đặt badge trên icon
   content/
-    selection-popup-controller.ts  luồng bôi đen → icon → dịch → tự lưu → bỏ lưu
+    selection-popup-controller.ts  luồng bôi đen → icon → mở thẻ
+    lookup-session.ts        dịch → tự lưu → bỏ lưu trên thẻ (dùng chung với cửa sổ tra từ)
+    page-frames.ts           khung nào đang được thao tác, hostname của khung và trang chứa nó
     selection-reader.ts      đọc/phân loại vùng chọn: lưu (ngắn) hoặc chỉ dịch (≤ 500 ký tự)
     context-sentence-extractor.ts  lấy câu chứa từ bằng Intl.Segmenter
     context-sentence-section.ts  mục câu ngữ cảnh + nút "Dịch câu" trong thẻ
@@ -29,10 +33,10 @@ src/
     floating-icon.ts, translation-card.ts, popup-positioning.ts, dom-helpers.ts, content-ui-styles.ts
   messaging/                 kiểu message dùng chung + sendMessage có kiểu
   providers/                 TranslationProvider, google-free, openai-compatible, prompt/parse JSON AI
-  storage/                   settings-store, vocabulary-database (Dexie, schema v3), vocabulary-repository, review-repository (kế hoạch ôn, lịch sử, hoàn tác), backup-reminder, translation-cache
-  srs/                       review-scheduler (bọc ts-fsrs), review-queue (hàng đợi phiên), review-keys (phím tắt), highlight-word-in-sentence
+  storage/                   settings-store, vocabulary-database (Dexie, schema v3), vocabulary-repository, review-repository (kế hoạch ôn, lịch sử, hoàn tác), backup-reminder, translation-cache, lookup-request
+  srs/                       review-scheduler (bọc ts-fsrs), review-queue (hàng đợi phiên), review-keys (phím tắt), card-face (chọn câu, thẻ điền từ), highlight-word-in-sentence
   data-transfer/             vocabulary-export (JSON/CSV/Anki), vocabulary-import (kiểm tra + gộp), download-export (tải file, ghi nhận sao lưu)
-  shared/                    translation-types, normalize-text, pronunciation (Web Speech API, chọn giọng)
+  shared/                    translation-types, normalize-text, whole-word-pattern (ranh giới từ Unicode), pronunciation (Web Speech API, chọn giọng)
   ui/                        CSS trang extension, preset provider, host-permission-pattern, safe-href, speaker-button và meaning-edit-form (Preact)
 public/icon/                 icon PNG 16–128
 ```

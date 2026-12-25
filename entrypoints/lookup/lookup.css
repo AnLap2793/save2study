@@ -1,0 +1,2 @@
+body { background: var(--surface); }
+.lookup-message { margin: 0; padding: 24px 20px; color: var(--muted); }

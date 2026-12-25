@@ -8,6 +8,7 @@ import { toHostPermissionPattern } from '../../src/ui/host-permission-pattern';
 import { MAX_TRANSLATE_ONLY_LENGTH } from '../../src/content/selection-reader';
 import { DataTransferPanel } from './data-transfer-panel';
 import { ProviderFields } from './provider-fields';
+import { ShortcutHint } from './shortcut-hint';
 
 type Notice = { kind: 'success' | 'error'; text: string } | null;
 
@@ -162,10 +163,18 @@ export function OptionsApp() {
             />
             <span class="muted">Từ lưu trước được học trước; từ đang ôn lại không bị giới hạn. Đặt 0 để tạm ngừng học từ mới.</span>
           </div>
+          <div class="field">
+            <label class="check">
+              <input type="checkbox" id="cloze-review" checked={draft.clozeReview} onChange={(e) => update({ clozeReview: e.currentTarget.checked })} />
+              Ôn từ đã quen bằng cách điền vào câu
+            </label>
+            <span class="muted">Sau vài lần ôn, thẻ che từ trong câu bạn từng đọc và chỉ hiện nghĩa, để bạn tự nhớ ra từ.</span>
+          </div>
         </section>
 
         <section class="panel">
           <h2>Khi bôi đen văn bản</h2>
+          <ShortcutHint />
           <div class="field">
             <label for="max-len">Độ dài tối đa để lưu thành từ (ký tự)</label>
             <input
@@ -189,7 +198,7 @@ export function OptionsApp() {
               value={domainsText}
               onInput={(e) => setDomainsText((e.currentTarget as HTMLTextAreaElement).value)}
             />
-            <span class="muted">Mỗi dòng một domain, áp dụng cho cả subdomain. Nên thêm trang ngân hàng và email.</span>
+            <span class="muted">Mỗi dòng một domain, áp dụng cho cả subdomain. Nên thêm trang ngân hàng và email. Menu chuột phải và phím tắt vẫn dùng được.</span>
           </div>
         </section>
 

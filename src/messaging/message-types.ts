@@ -22,6 +22,20 @@ export type RequestMessage =
   /** Trang extension gửi sau khi tự sửa DB (ôn, xóa, import) để badge khớp dữ liệu. */
   | { type: 'refresh-badge' };
 
+/** Message background gửi tới content script của một tab. */
+export type TabMessage = {
+  type: 'activate-selection';
+  /** true khi gửi tới mọi khung (phím tắt): chỉ khung đang focus được trả lời. */
+  focusedFrameOnly: boolean;
+};
+
+export interface ActivateSelectionResponse {
+  /** Trang đã hiện thẻ dịch cho vùng chọn. */
+  handled: boolean;
+  /** Khi chưa xử lý được: text đang bôi đen, rỗng nếu không có. */
+  text?: string;
+}
+
 export interface ErrorPayload {
   error: { code: string; message: string };
 }

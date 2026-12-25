@@ -12,10 +12,12 @@ Bôi đen một từ → bấm icon nổi → xem nghĩa, nghe phát âm, và t�
 ## Tính năng
 
 - **Bôi đen → dịch → lưu.** Từ được tự lưu cùng câu ngữ cảnh, URL và tiêu đề trang. Lưu lại cùng một từ ở trang khác sẽ gộp thêm ngữ cảnh, không tạo bản trùng và không ghi đè nghĩa bạn đã tự sửa. Có nút "Bỏ lưu" để hoàn tác.
+- **Menu chuột phải và phím tắt.** Bôi đen rồi nhấn Alt+S, hoặc bấm chuột phải và chọn "Dịch … bằng save2study". Menu dùng được cả trong file PDF và ô nhập: kết quả hiện ở cửa sổ riêng, không kèm câu ngữ cảnh.
 - **Dịch câu ngữ cảnh.** Provider AI dịch luôn cả câu trong cùng lần gọi; với Google, bấm "Dịch câu" khi cần.
 - **Chế độ chỉ dịch.** Bôi đen cả câu/đoạn dài (tối đa 500 ký tự) để xem bản dịch mà không làm đầy danh sách từ.
 - **Phát âm.** Nút loa cạnh từ: bấm lần đầu đọc thường, bấm lần nữa đọc chậm.
-- **Ôn tập bằng flashcard (FSRS).** Space lật thẻ, phím 1–4 chấm Quên / Khó / Được / Dễ. Mặt trước chỉ có từ và câu gốc; nghĩa và bản dịch câu nằm ở mặt sau. Chấm nhầm thì bấm Z để hoàn tác; thấy nghĩa sai thì sửa hoặc xóa từ ngay trên thẻ.
+- **Ôn tập bằng flashcard (FSRS).** Space lật thẻ, phím 1–4 chấm Quên / Khó / Được / Dễ. Mặt trước chỉ có từ và câu gốc; nghĩa và bản dịch câu nằm ở mặt sau. Mỗi lần ôn dùng một câu đã lưu khác. Chấm nhầm thì bấm Z để hoàn tác; thấy nghĩa sai thì sửa hoặc xóa từ ngay trên thẻ.
+- **Điền từ vào câu.** Từ đã quen (sau ít nhất 3 lần ôn) được che trong câu bạn từng đọc, chỉ hiện nghĩa để bạn tự nhớ ra. Tắt được trong Cài đặt.
 - **Giới hạn từ mới mỗi ngày** (mặc định 10, đổi trong Cài đặt) để phiên ôn không bị dồn khi bạn lưu nhiều từ cùng lúc.
 - **Badge** trên icon extension hiện số từ cần ôn hôm nay.
 - **Export / Import:** JSON (sao lưu đầy đủ gồm lịch sử ôn, import lại được), CSV (mở bằng Excel), Anki (`.txt` cho Anki 2.1.54+). Popup nhắc khi đã 14 ngày chưa sao lưu.
@@ -49,13 +51,13 @@ Mở trang **Cài đặt** (nút "Cài đặt" trong popup, hoặc chuột phả
 ## Quyền riêng tư
 
 - Dữ liệu từ vựng và lịch ôn chỉ lưu **trên máy bạn** (IndexedDB). Không có server riêng, không thu thập dữ liệu.
-- Văn bản chỉ được gửi đi khi bạn **bấm icon** — gửi tới provider bạn chọn (Google hoặc dịch vụ AI của bạn).
+- Văn bản chỉ được gửi đi khi bạn **chủ động dịch** (bấm icon, menu chuột phải hoặc phím tắt), và khi trang ôn tập dịch một câu đã lưu chưa có bản dịch. Nơi nhận là provider bạn chọn (Google hoặc dịch vụ AI của bạn).
 - API key lưu trong `chrome.storage.local` trên máy này, không được đưa vào trang web, và chỉ gửi tới base URL bạn cấu hình. Extension không thể mã hóa key tuyệt đối an toàn — nên dùng key có giới hạn chi tiêu.
-- Có thể tắt icon trên những trang nhạy cảm (ngân hàng, email…) trong mục "Không hiện icon trên các domain".
+- Có thể tắt icon trên những trang nhạy cảm (ngân hàng, email…) trong mục "Không hiện icon trên các domain". Menu chuột phải và phím tắt vẫn dùng được ở đó vì bạn phải chủ động bấm.
 
 ## Giới hạn đã biết
 
-- Không hoạt động trên Google Docs, trình xem PDF mặc định của Chrome và các trang `chrome://`.
+- Không hoạt động trên Google Docs và các trang `chrome://`. Trong trình xem PDF của Chrome chỉ dùng được menu chuột phải.
 - Provider AI mới được kiểm bằng test với phản hồi giả lập, chưa chạy với key thật.
 - File Anki chưa được thử import vào ứng dụng Anki thật.
 
