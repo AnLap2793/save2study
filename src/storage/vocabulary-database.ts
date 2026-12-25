@@ -1,6 +1,6 @@
 import Dexie, { type EntityTable } from 'dexie';
 import type { TranslationResult, WordContext } from '../shared/translation-types';
-import { createNewCard, type StoredCard } from '../srs/review-scheduler';
+import { createNewCard, type ReviewGrade, type StoredCard } from '../srs/review-scheduler';
 
 export interface WordEntry {
   id: number;
@@ -11,12 +11,23 @@ export interface WordEntry {
   sourceLang: string;
   targetLang: string;
   translation: TranslationResult | null;
+  /** Người dùng đã tự sửa nghĩa chính; các lần lưu sau không được ghi đè nghĩa đó. */
+  meaningEdited?: boolean;
   contexts: WordContext[];
   tags: string[];
   createdAt: number;
   updatedAt: number;
   /** Trạng thái lặp lại ngắt quãng (FSRS). */
   srs: StoredCard;
+}
+
+/** Một lần chấm thẻ. `before` là trạng thái thẻ ngay trước khi chấm: đủ để hoàn tác và để tính lại FSRS. */
+export interface ReviewLog {
+  id: number;
+  wordId: number;
+  reviewedAt: number;
+  grade: ReviewGrade;
+  before: StoredCard;
 }
 
 export interface TranslationCacheEntry {
@@ -29,6 +40,7 @@ export interface TranslationCacheEntry {
 export type VocabularyDatabase = Dexie & {
   words: EntityTable<WordEntry, 'id'>;
   translationCache: EntityTable<TranslationCacheEntry, 'key'>;
+  reviewLogs: EntityTable<ReviewLog, 'id'>;
 };
 
 /** Tạo kết nối DB; tham số name cho phép test dùng DB riêng. */
@@ -51,6 +63,8 @@ export function createVocabularyDatabase(name = 'save2study'): VocabularyDatabas
           word.srs ??= createNewCard(word.createdAt ?? Date.now());
         }),
     );
+  // v3: lịch sử ôn. Chỉ thêm bảng mới, không đụng tới dữ liệu từ.
+  db.version(3).stores({ reviewLogs: '++id, wordId, reviewedAt' });
   return db;
 }
 

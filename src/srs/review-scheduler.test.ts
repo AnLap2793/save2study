@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { createNewCard, formatInterval, gradeCard, previewNextDue } from './review-scheduler';
+import { createNewCard, formatDueLabel, formatInterval, gradeCard, previewNextDue } from './review-scheduler';
 
 const NOW = Date.UTC(2026, 10, 20, 9, 0, 0);
 const MINUTE = 60_000;
@@ -39,6 +39,14 @@ describe('review scheduler', () => {
     const lapsed = gradeCard(card, 'again', card.due);
     expect(lapsed.lapses).toBe(1);
     expect(lapsed.due - card.due).toBeLessThan(DAY);
+  });
+});
+
+describe('formatDueLabel', () => {
+  it('says due once the time has come, otherwise how long is left', () => {
+    expect(formatDueLabel(1000, 1000)).toBe('Đến hạn');
+    expect(formatDueLabel(0, 1000)).toBe('Đến hạn');
+    expect(formatDueLabel(3 * 24 * 60 * 60 * 1000, 0)).toBe('3 ngày nữa');
   });
 });
 

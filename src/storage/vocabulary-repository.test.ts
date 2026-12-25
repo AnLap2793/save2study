@@ -53,6 +53,51 @@ describe('saveWord', () => {
     expect((await db.words.get(first.wordId))?.translation).toEqual(translation);
   });
 
+  it('completes a word saved without a translation once its language is known', async () => {
+    const failed = await saveWord(db, { ...input('https://a.com'), sourceLang: 'auto', translation: null }, 1000);
+    const retried = await saveWord(db, input('https://a.com'), 2000);
+    expect(retried).toMatchObject({ wordId: failed.wordId, isNew: false });
+    const words = await db.words.toArray();
+    expect(words).toHaveLength(1);
+    expect(words[0]).toMatchObject({ sourceLang: 'en', translation });
+    expect(words[0]!.contexts).toHaveLength(1);
+  });
+
+  it('adds the context to the known word when a later translation fails', async () => {
+    const first = await saveWord(db, input('https://a.com'), 1000);
+    const failed = await saveWord(db, { ...input('https://b.com'), sourceLang: 'auto', translation: null }, 2000);
+    expect(failed.wordId).toBe(first.wordId);
+    const words = await db.words.toArray();
+    expect(words).toHaveLength(1);
+    expect(words[0]).toMatchObject({ sourceLang: 'en', translation });
+    expect(words[0]!.contexts).toHaveLength(2);
+  });
+
+  it('keeps the same spelling in different known languages or target languages apart', async () => {
+    await saveWord(db, input('https://a.com'), 1000);
+    await saveWord(db, { ...input('https://b.com'), sourceLang: 'fr' }, 2000);
+    await saveWord(db, { ...input('https://c.com'), sourceLang: 'auto', targetLang: 'ja', translation: null }, 3000);
+    expect(await db.words.count()).toBe(3);
+  });
+
+  it('keeps a hand-edited meaning but refreshes the other fields on later saves', async () => {
+    const { wordId } = await saveWord(db, input('https://a.com'), 1000);
+    await updateWordMeaning(db, wordId, 'nghĩa của tôi');
+    for (const [url, contextualMeaning] of [['https://b.com', 'nghĩa ở b'], ['https://c.com', 'nghĩa ở c']] as const) {
+      await saveWord(db, { ...input(url), translation: { ...translation, contextualMeaning } });
+      expect((await db.words.get(wordId))?.translation).toMatchObject({ translation: 'nghĩa của tôi', contextualMeaning });
+    }
+  });
+
+  it('keeps a meaning typed in for a word that had no translation', async () => {
+    const { wordId } = await saveWord(db, { ...input('https://a.com'), translation: null }, 1000);
+    // Dạng bản ghi của các phiên bản trước: chỉ nhận ra được qua providerId 'manual'.
+    await db.words.update(wordId, { translation: { translation: 'tự nhập', providerId: 'manual' } });
+    await saveWord(db, input('https://b.com'));
+    await saveWord(db, input('https://c.com'));
+    expect((await db.words.get(wordId))?.translation?.translation).toBe('tự nhập');
+  });
+
   it('rejects text that is empty after normalization', async () => {
     await expect(saveWord(db, input('https://a.com', 's', '...'))).rejects.toThrow();
   });

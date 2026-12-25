@@ -42,6 +42,7 @@ export async function handleMessage(
           settings,
           message.text.slice(0, MAX_TEXT_LENGTH),
           message.contextSentence?.slice(0, MAX_SENTENCE_LENGTH),
+          { skipCache: message.skipCache },
         );
         return { result };
       }

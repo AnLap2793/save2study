@@ -26,6 +26,35 @@ export function isSameContext(a: Pick<WordContext, 'url' | 'sentence'>, b: Pick<
 }
 
 /**
+ * Tìm bản ghi để gộp. 'auto' nghĩa là chưa biết ngôn ngữ nguồn (vd. lần dịch đó bị lỗi),
+ * nên được coi là cùng một từ với bản ghi đã biết ngôn ngữ, theo cả hai chiều.
+ */
+async function findWordToMerge(
+  db: VocabularyDatabase,
+  normalized: string,
+  sourceLang: string,
+  targetLang: string,
+): Promise<WordEntry | undefined> {
+  const byKey = (lang: string) => db.words.where('[normalized+sourceLang+targetLang]').equals([normalized, lang, targetLang]).first();
+  const exact = await byKey(sourceLang);
+  if (exact) return exact;
+  if (sourceLang !== 'auto') return byKey('auto');
+  return db.words.where('normalized').equals(normalized).filter((w) => w.targetLang === targetLang).first();
+}
+
+/** Bản cũ chưa có `meaningEdited`: nghĩa nhập tay cho từ chưa dịch nhận ra được qua providerId. */
+function hasEditedMeaning(word: WordEntry): boolean {
+  return word.meaningEdited === true || word.translation?.providerId === 'manual';
+}
+
+/** Lấy bản dịch mới, trừ nghĩa chính nếu người dùng đã tự sửa. */
+function mergeTranslation(existing: WordEntry, incoming: TranslationResult | null): TranslationResult | null {
+  if (!incoming) return existing.translation;
+  if (!existing.translation || !hasEditedMeaning(existing)) return incoming;
+  return { ...incoming, translation: existing.translation.translation };
+}
+
+/**
  * Lưu từ. Nếu đã có từ cùng (normalized, sourceLang, targetLang) thì gộp ngữ cảnh
  * thay vì tạo bản ghi trùng; ngữ cảnh trùng (cùng URL và câu) không được thêm lại.
  */
@@ -35,10 +64,7 @@ export async function saveWord(db: VocabularyDatabase, input: SaveWordInput, now
   const newContext: WordContext = { ...input.context, savedAt: now };
 
   return db.transaction('rw', db.words, async () => {
-    const existing = await db.words
-      .where('[normalized+sourceLang+targetLang]')
-      .equals([normalized, input.sourceLang, input.targetLang])
-      .first();
+    const existing = await findWordToMerge(db, normalized, input.sourceLang, input.targetLang);
 
     if (!existing) {
       const wordId = await db.words.add({
@@ -62,7 +88,9 @@ export async function saveWord(db: VocabularyDatabase, input: SaveWordInput, now
       : [...existing.contexts, newContext].slice(-MAX_CONTEXTS_PER_WORD);
     await db.words.update(existing.id, {
       contexts,
-      translation: input.translation ?? existing.translation,
+      sourceLang: input.sourceLang === 'auto' ? existing.sourceLang : input.sourceLang,
+      translation: mergeTranslation(existing, input.translation),
+      ...(hasEditedMeaning(existing) ? { meaningEdited: true } : {}),
       updatedAt: now,
     });
     return { wordId: existing.id, isNew: false, contextSavedAt: hasContext ? undefined : now };
@@ -98,10 +126,7 @@ export async function setContextSentenceTranslation(
  * ngược lại chỉ gỡ ngữ cảnh vừa thêm.
  */
 export async function undoSaveWord(db: VocabularyDatabase, result: SaveWordResult): Promise<void> {
-  if (result.isNew) {
-    await db.words.delete(result.wordId);
-    return;
-  }
+  if (result.isNew) return deleteWord(db, result.wordId);
   if (result.contextSavedAt === undefined) return;
   await db.transaction('rw', db.words, async () => {
     const word = await db.words.get(result.wordId);
@@ -128,8 +153,12 @@ export async function listWords(db: VocabularyDatabase, query = ''): Promise<Wor
   );
 }
 
+/** Xóa từ cùng lịch sử ôn của nó. */
 export async function deleteWord(db: VocabularyDatabase, wordId: number): Promise<void> {
-  await db.words.delete(wordId);
+  await db.transaction('rw', db.words, db.reviewLogs, async () => {
+    await db.words.delete(wordId);
+    await db.reviewLogs.where('wordId').equals(wordId).delete();
+  });
 }
 
 /** Sửa nghĩa chính do người dùng nhập tay. */
@@ -140,21 +169,6 @@ export async function updateWordMeaning(db: VocabularyDatabase, wordId: number, 
     const translation: TranslationResult = word.translation
       ? { ...word.translation, translation: meaning }
       : { translation: meaning, providerId: 'manual' };
-    await db.words.update(wordId, { translation, updatedAt: Date.now() });
+    await db.words.update(wordId, { translation, meaningEdited: true, updatedAt: Date.now() });
   });
-}
-
-/** Số từ đến hạn ôn tại `now`. */
-export async function countDueWords(db: VocabularyDatabase, now = Date.now()): Promise<number> {
-  return db.words.where('srs.due').belowOrEqual(now).count();
-}
-
-/** Các từ đến hạn ôn, đến hạn sớm nhất trước. */
-export async function listDueWords(db: VocabularyDatabase, now = Date.now()): Promise<WordEntry[]> {
-  return db.words.where('srs.due').belowOrEqual(now).sortBy('srs.due');
-}
-
-/** Ghi kết quả một lần ôn. Không đổi `updatedAt` để danh sách từ không bị xáo trộn khi ôn. */
-export async function saveReview(db: VocabularyDatabase, wordId: number, srs: WordEntry['srs']): Promise<void> {
-  await db.words.update(wordId, { srs });
 }

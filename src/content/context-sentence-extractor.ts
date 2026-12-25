@@ -1,5 +1,6 @@
 import { collapseWhitespace } from '../shared/normalize-text';
 
+/** Tính cả dấu "…"; background cũng cắt ở mức này, dài hơn thì câu đã lưu không còn khớp câu đang hiện. */
 const MAX_SENTENCE_LENGTH = 300;
 
 const BLOCK_TAGS = new Set([
@@ -32,9 +33,11 @@ export function pickSentenceAt(rawText: string, offset: number, selectedLength: 
   if (sentence.length > MAX_SENTENCE_LENGTH) {
     // Lấy một cửa sổ quanh vùng chọn để câu vẫn chứa từ đó.
     const localOffset = offset - sentenceStart;
-    const padding = Math.max(0, Math.floor((MAX_SENTENCE_LENGTH - selectedLength) / 2));
+    const windowLength = MAX_SENTENCE_LENGTH - 2;
+    const padding = Math.max(0, Math.floor((windowLength - selectedLength) / 2));
     const from = Math.max(0, localOffset - padding);
-    sentence = `${from > 0 ? '…' : ''}${sentence.slice(from, from + MAX_SENTENCE_LENGTH)}…`;
+    const to = from + windowLength;
+    sentence = `${from > 0 ? '…' : ''}${sentence.slice(from, to)}${to < sentence.length ? '…' : ''}`;
   }
   return collapseWhitespace(sentence);
 }

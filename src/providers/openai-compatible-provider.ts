@@ -4,6 +4,7 @@ import { buildSentenceSystemPrompt, buildSystemPrompt, buildUserPrompt, parseAiT
 import { fetchProviderJson, ProviderError, type TranslationProvider } from './translation-provider';
 
 export const OPENAI_COMPATIBLE_PROVIDER_ID = 'openai-compatible';
+const FORBIDDEN_HINT = 'Kiểm tra quyền của API key; với Ollama, kiểm tra biến OLLAMA_ORIGINS.';
 
 /** `https://x/v1/` → `https://x/v1/chat/completions` */
 export function buildChatCompletionsUrl(baseUrl: string): string {
@@ -33,7 +34,7 @@ export function createOpenAiCompatibleProvider(config: OpenAiCompatibleSettings)
     const url = buildChatCompletionsUrl(config.baseUrl);
     const body = { model: config.model.trim(), temperature: 0.2, messages };
     const post = (payload: object) =>
-      fetchProviderJson(url, { method: 'POST', headers, body: JSON.stringify(payload) }, 'AI provider');
+      fetchProviderJson(url, { method: 'POST', headers, body: JSON.stringify(payload) }, 'AI provider', FORBIDDEN_HINT);
 
     if (!json) return extractMessageContent(await post(body));
     try {

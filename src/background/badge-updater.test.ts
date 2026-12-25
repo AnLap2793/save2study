@@ -3,6 +3,7 @@ import { browser } from 'wxt/browser';
 import { fakeBrowser } from 'wxt/testing/fake-browser';
 import { gradeCard } from '../srs/review-scheduler';
 import { createVocabularyDatabase, type VocabularyDatabase } from '../storage/vocabulary-database';
+import { DEFAULT_SETTINGS, saveSettings } from '../storage/settings-store';
 import { saveWord } from '../storage/vocabulary-repository';
 import { formatBadgeText, refreshDueBadge } from './badge-updater';
 
@@ -43,6 +44,12 @@ describe('refreshDueBadge', () => {
 
     expect(await refreshDueBadge(db, 3000)).toBe(1);
     expect(await browser.action.getBadgeText({})).toBe('1');
+  });
+
+  it('respects the daily limit for new words', async () => {
+    await saveSettings({ ...DEFAULT_SETTINGS, newWordsPerDay: 2 });
+    for (const text of ['one', 'two', 'three']) await saveWord(db, input(text), 1000);
+    expect(await refreshDueBadge(db, 3000)).toBe(2);
   });
 
   it('clears the badge when nothing is due', async () => {

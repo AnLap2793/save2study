@@ -1,6 +1,7 @@
 import { browser } from 'wxt/browser';
 import type { VocabularyDatabase } from '../storage/vocabulary-database';
-import { countDueWords } from '../storage/vocabulary-repository';
+import { loadReviewPlan } from '../storage/review-repository';
+import { loadSettings } from '../storage/settings-store';
 
 export const BADGE_ALARM_NAME = 'refresh-due-badge';
 /** Thẻ đến hạn theo thời gian, nên badge được tính lại định kỳ. */
@@ -14,7 +15,8 @@ export function formatBadgeText(dueCount: number): string {
 
 /** Đếm thẻ đến hạn và cập nhật badge trên icon extension. */
 export async function refreshDueBadge(db: VocabularyDatabase, now = Date.now()): Promise<number> {
-  const due = await countDueWords(db, now);
+  const { newWordsPerDay } = await loadSettings();
+  const due = (await loadReviewPlan(db, newWordsPerDay, now)).words.length;
   await browser.action.setBadgeText({ text: formatBadgeText(due) });
   await browser.action.setBadgeBackgroundColor({ color: '#2563eb' });
   await browser.action.setTitle({ title: due > 0 ? `save2study — ${due} từ đến hạn ôn` : 'save2study — từ đã lưu' });

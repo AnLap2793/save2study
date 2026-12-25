@@ -1,7 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { gradeCard } from '../srs/review-scheduler';
 import { createVocabularyDatabase, type VocabularyDatabase, type WordEntry } from '../storage/vocabulary-database';
-import { saveWord } from '../storage/vocabulary-repository';
+import { saveReview } from '../storage/review-repository';
+import { saveWord, updateWordMeaning } from '../storage/vocabulary-repository';
 import { buildAnkiExport, buildCsvExport, buildJsonExport } from './vocabulary-export';
 import { ImportFormatError, importWords, parseImportFile } from './vocabulary-import';
 
@@ -52,6 +53,49 @@ describe('JSON export/import', () => {
     } finally {
       await target.delete();
     }
+  });
+
+  it('a hand-edited meaning stays protected after export and import', async () => {
+    const [bank] = await seed(db);
+    await updateWordMeaning(db, bank!.id, 'nghĩa của tôi');
+    const { words } = parseImportFile(buildJsonExport(await db.words.toArray()));
+    await db.words.clear();
+    await importWords(db, words);
+    await saveWord(db, {
+      text: 'bank', sourceLang: 'en', targetLang: 'vi',
+      translation: { translation: 'bờ sông', providerId: 'google-free' },
+      context: { sentence: 'River bank.', url: 'https://c.com', title: '' },
+    });
+    const word = await db.words.where('normalized').equals('bank').first();
+    expect(word?.translation?.translation).toBe('nghĩa của tôi');
+  });
+
+  it('carries the review history along without duplicating it or storing it inside the word', async () => {
+    const [bank] = await seed(db);
+    await saveReview(db, bank!.id, 'good', gradeCard(bank!.srs, 'good', 60_000), 60_000);
+    await saveReview(db, bank!.id, 'easy', gradeCard(bank!.srs, 'easy', 70_000), 70_000);
+    const strip = async (source: VocabularyDatabase) => (await source.reviewLogs.toArray()).map(({ id: _id, wordId: _wordId, ...log }) => log);
+    const file = buildJsonExport(await db.words.toArray(), 9999, await db.reviewLogs.toArray());
+
+    const target = createVocabularyDatabase(`transfer-reviews-${n++}`);
+    try {
+      // Lệch id để chắc chắn log được gắn theo id mới, không phải id trong DB gốc.
+      await saveWord(target, { text: 'other', sourceLang: 'en', targetLang: 'vi', translation: null, context: { sentence: '', url: 'https://z.com', title: '' } });
+      for (let i = 0; i < 2; i++) await importWords(target, parseImportFile(file).words);
+      const word = (await target.words.where('normalized').equals('bank').first())!;
+      expect(word).not.toHaveProperty('reviews');
+      expect(await strip(target)).toEqual(await strip(db));
+      expect((await target.reviewLogs.toArray()).every((log) => log.wordId === word.id)).toBe(true);
+    } finally {
+      await target.delete();
+    }
+  });
+
+  it('drops malformed review history but keeps the word', () => {
+    const word = { text: 'ok', sourceLang: 'en', targetLang: 'vi', reviews: [{ reviewedAt: 1, grade: 'great', before: {} }, null] };
+    const { words, skipped } = parseImportFile(JSON.stringify({ format: 'save2study-vocabulary', version: 1, words: [word] }));
+    expect(skipped).toBe(0);
+    expect(words[0]).not.toHaveProperty('reviews');
   });
 
   it('importing the same file twice merges instead of duplicating', async () => {

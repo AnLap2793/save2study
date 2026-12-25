@@ -1,9 +1,9 @@
 import { normalizeText } from '../shared/normalize-text';
 import type { TranslationResult, WordContext } from '../shared/translation-types';
-import { createNewCard, type StoredCard } from '../srs/review-scheduler';
+import { createNewCard, REVIEW_GRADES, type ReviewGrade, type StoredCard } from '../srs/review-scheduler';
 import type { VocabularyDatabase, WordEntry } from '../storage/vocabulary-database';
 import { isSameContext, MAX_CONTEXTS_PER_WORD } from '../storage/vocabulary-repository';
-import { EXPORT_FORMAT, type ExportedWord } from './vocabulary-export';
+import { EXPORT_FORMAT, type ExportedReview, type ExportedWord } from './vocabulary-export';
 
 export interface ImportSummary {
   added: number;
@@ -47,12 +47,18 @@ function parseTranslation(value: unknown): TranslationResult | null {
   return Object.fromEntries(Object.entries(result).filter(([, v]) => v !== undefined)) as unknown as TranslationResult;
 }
 
-function parseCard(value: unknown, fallbackDue: number): StoredCard {
+function parseCard(value: unknown): StoredCard | null {
   const fields = ['due', 'stability', 'difficulty', 'scheduled_days', 'learning_steps', 'reps', 'lapses', 'state'] as const;
-  if (!isRecord(value) || !fields.every((f) => isNumber(value[f]))) return createNewCard(fallbackDue);
+  if (!isRecord(value) || !fields.every((f) => isNumber(value[f]))) return null;
   const card = Object.fromEntries(fields.map((f) => [f, value[f]])) as unknown as StoredCard;
   if (isNumber(value.last_review)) card.last_review = value.last_review;
   return card;
+}
+
+function parseReview(value: unknown): ExportedReview | null {
+  if (!isRecord(value) || !isNumber(value.reviewedAt) || !REVIEW_GRADES.includes(value.grade as ReviewGrade)) return null;
+  const before = parseCard(value.before);
+  return before && { reviewedAt: value.reviewedAt, grade: value.grade as ReviewGrade, before };
 }
 
 /** Kiểm tra và chuẩn hóa một từ trong file; null nếu thiếu trường bắt buộc. */
@@ -61,17 +67,20 @@ function parseWord(value: unknown, now: number): ExportedWord | null {
   const normalized = normalizeText(value.text);
   if (!normalized) return null;
   const createdAt = isNumber(value.createdAt) ? value.createdAt : now;
+  const reviews = (Array.isArray(value.reviews) ? value.reviews : []).map(parseReview).filter((r) => r !== null);
   return {
     text: value.text,
     normalized,
     sourceLang: value.sourceLang,
     targetLang: value.targetLang,
     translation: parseTranslation(value.translation),
+    ...(value.meaningEdited === true ? { meaningEdited: true } : {}),
     contexts: (Array.isArray(value.contexts) ? value.contexts : []).map(parseContext).filter((c): c is WordContext => c !== null),
     tags: Array.isArray(value.tags) ? value.tags.filter(isString) : [],
     createdAt,
     updatedAt: isNumber(value.updatedAt) ? value.updatedAt : createdAt,
-    srs: parseCard(value.srs, createdAt),
+    srs: parseCard(value.srs) ?? createNewCard(createdAt),
+    ...(reviews.length > 0 ? { reviews } : {}),
   };
 }
 
@@ -111,29 +120,39 @@ function mergeWord(existing: WordEntry, incoming: ExportedWord): Partial<WordEnt
     contexts: contexts.slice(-MAX_CONTEXTS_PER_WORD),
     tags: [...new Set([...existing.tags, ...incoming.tags])],
     translation: existing.translation ?? incoming.translation,
+    // Dấu "đã tự sửa" đi theo bản dịch được giữ lại.
+    ...(!existing.translation && incoming.meaningEdited ? { meaningEdited: true } : {}),
     createdAt: Math.min(existing.createdAt, incoming.createdAt),
     updatedAt: Math.max(existing.updatedAt, incoming.updatedAt),
     srs: newerCard(existing.srs, incoming.srs),
   };
 }
 
+/** Thêm lịch sử ôn chưa có của một từ; cùng thời điểm chấm được coi là cùng một lần ôn. */
+async function addMissingReviews(db: VocabularyDatabase, wordId: number, reviews: ExportedReview[]): Promise<void> {
+  const known = new Set((await db.reviewLogs.where('wordId').equals(wordId).toArray()).map((log) => log.reviewedAt));
+  await db.reviewLogs.bulkAdd(reviews.filter((r) => !known.has(r.reviewedAt)).map((r) => ({ ...r, wordId })));
+}
+
 /** Import vào DB: từ mới được thêm, từ đã có được gộp (không tạo bản ghi trùng). */
 export async function importWords(db: VocabularyDatabase, words: ExportedWord[]): Promise<Omit<ImportSummary, 'skipped'>> {
   let added = 0;
   let merged = 0;
-  await db.transaction('rw', db.words, async () => {
-    for (const word of words) {
+  await db.transaction('rw', db.words, db.reviewLogs, async () => {
+    for (const { reviews, ...word } of words) {
       const existing = await db.words
         .where('[normalized+sourceLang+targetLang]')
         .equals([word.normalized, word.sourceLang, word.targetLang])
         .first();
+      let wordId = existing?.id;
       if (existing) {
         await db.words.update(existing.id, mergeWord(existing, word));
         merged++;
       } else {
-        await db.words.add(word as WordEntry);
+        wordId = await db.words.add(word);
         added++;
       }
+      if (reviews && wordId !== undefined) await addMissingReviews(db, wordId, reviews);
     }
   });
   return { added, merged };

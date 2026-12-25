@@ -12,6 +12,7 @@ export interface TranslationProvider {
 export type ProviderErrorCode =
   | 'missing-config'
   | 'invalid-api-key'
+  | 'forbidden'
   | 'rate-limited'
   | 'http-error'
   | 'network-error'
@@ -30,8 +31,11 @@ export class ProviderError extends Error {
 
 const REQUEST_TIMEOUT_MS = 20_000;
 
-/** fetch có timeout và chuyển lỗi HTTP/mạng thành ProviderError. */
-export async function fetchProviderJson(url: string, init: RequestInit, providerName: string): Promise<unknown> {
+/**
+ * fetch có timeout và chuyển lỗi HTTP/mạng thành ProviderError.
+ * `forbiddenHint` gợi ý cách xử lý HTTP 403, vì nguyên nhân khác nhau theo provider.
+ */
+export async function fetchProviderJson(url: string, init: RequestInit, providerName: string, forbiddenHint: string): Promise<unknown> {
   let response: Response;
   try {
     response = await fetch(url, { ...init, signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS) });
@@ -40,8 +44,11 @@ export async function fetchProviderJson(url: string, init: RequestInit, provider
     throw new ProviderError('network-error', `${providerName}: ${reason}`);
   }
 
-  if (response.status === 401 || response.status === 403) {
-    throw new ProviderError('invalid-api-key', `${providerName}: API key không hợp lệ hoặc không có quyền (HTTP ${response.status})`);
+  if (response.status === 401) {
+    throw new ProviderError('invalid-api-key', `${providerName}: API key thiếu hoặc không hợp lệ (HTTP 401)`);
+  }
+  if (response.status === 403) {
+    throw new ProviderError('forbidden', `${providerName}: máy chủ từ chối yêu cầu (HTTP 403). ${forbiddenHint}`);
   }
   if (response.status === 429) {
     throw new ProviderError('rate-limited', `${providerName}: bị giới hạn tần suất, thử lại sau`);

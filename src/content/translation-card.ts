@@ -5,7 +5,8 @@ import { positionCard } from './popup-positioning';
 import { stopSpeaking } from '../shared/pronunciation';
 import { createSpeakerButton } from './speaker-button';
 
-export type SaveState = 'saving' | 'saved' | 'unsaved' | 'save-failed';
+/** `already-saved`: từ và câu này đã có từ trước, lần lưu này không thêm gì nên không có gì để hoàn tác. */
+export type SaveState = 'saving' | 'saved' | 'already-saved' | 'unsaved' | 'save-failed';
 
 export interface CardHandlers {
   onUnsave(): void;
@@ -38,6 +39,7 @@ export interface TranslationCard {
 const SAVE_STATUS_TEXT: Record<SaveState, string> = {
   saving: 'Đang lưu…',
   saved: '✓ Đã lưu',
+  'already-saved': '✓ Đã có trong danh sách',
   unsaved: 'Đã bỏ lưu',
   'save-failed': 'Lưu thất bại',
 };
@@ -97,7 +99,7 @@ export function createTranslationCard(handlers: CardHandlers): TranslationCard {
   function errorBlock(message: string | null): Node[] {
     return [
       el('div', { class: 's2s-error' }, [message ?? 'Không dịch được']),
-      el('div', { class: 's2s-footer' }, [button('Thử lại', handlers.onRetry), button('Mở cài đặt', handlers.onOpenOptions)]),
+      el('div', { class: 's2s-actions' }, [button('Thử lại', handlers.onRetry), button('Mở cài đặt', handlers.onOpenOptions)]),
     ];
   }
 
@@ -109,7 +111,7 @@ export function createTranslationCard(handlers: CardHandlers): TranslationCard {
       render([
         el('div', { class: 's2s-head' }, [el('span', { class: 's2s-word s2s-clamp' }, [title])]),
         el('hr', { class: 's2s-divider' }),
-        el('div', { class: 's2s-meta' }, [el('span', { class: 's2s-spinner' }), 'Đang dịch…']),
+        el('div', { class: 's2s-meta s2s-loading', role: 'status' }, [el('span', { class: 's2s-spinner' }), 'Đang dịch…']),
       ]);
     },
     showResult(word, result, errorMessage, saveState, context) {
@@ -118,16 +120,19 @@ export function createTranslationCard(handlers: CardHandlers): TranslationCard {
       sentenceSection = context.sentence ? createContextSentenceSection(context.sentence, word, handlers.onTranslateSentence) : null;
       sentenceSection?.setTranslation(context.sentenceTranslation ? { status: 'done', text: context.sentenceTranslation } : { status: 'idle' });
 
+      // Câu người dùng đang đọc đứng ngay sau nghĩa; định nghĩa và ví dụ là phần đọc thêm.
+      const contextNode = sentenceSection?.element ?? null;
       const body: (Node | null)[] = result
         ? [
             el('div', { class: 's2s-meaning' }, [result.translation]),
             result.contextualMeaning
               ? el('div', { class: 's2s-context' }, [el('span', { class: 's2s-meta' }, ['Trong câu này: ']), result.contextualMeaning])
               : null,
-            listSection('Nghĩa', result.definitions),
+            contextNode,
+            listSection('Các nghĩa', result.definitions),
             listSection('Ví dụ', result.examples),
           ]
-        : errorBlock(errorMessage);
+        : [...errorBlock(errorMessage), contextNode];
 
       render([
         el('div', { class: 's2s-head' }, [
@@ -138,8 +143,6 @@ export function createTranslationCard(handlers: CardHandlers): TranslationCard {
         ]),
         el('hr', { class: 's2s-divider' }),
         ...body,
-        sentenceSection?.element ?? null,
-        el('hr', { class: 's2s-divider' }),
         el('div', { class: 's2s-footer' }, [statusNode, actionSlot, button('Đóng', handlers.onClose)]),
       ]);
       setSaveState(saveState);
@@ -149,11 +152,10 @@ export function createTranslationCard(handlers: CardHandlers): TranslationCard {
       actionSlot = null;
       sentenceSection = null;
       render([
-        el('div', { class: 's2s-label' }, ['Chỉ dịch — không lưu vào danh sách từ']),
+        el('div', { class: 's2s-label' }, ['Bản dịch đoạn (không lưu vào danh sách từ)']),
         el('div', { class: 's2s-passage-original' }, [original]),
         el('hr', { class: 's2s-divider' }),
         ...(translation !== null ? [el('div', { class: 's2s-passage-translation' }, [translation])] : errorBlock(errorMessage)),
-        el('hr', { class: 's2s-divider' }),
         el('div', { class: 's2s-footer' }, [el('span', { class: 's2s-status' }), button('Đóng', handlers.onClose)]),
       ]);
     },

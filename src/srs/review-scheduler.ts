@@ -1,4 +1,4 @@
-import { createEmptyCard, fsrs, Rating, type Card, type Grade } from 'ts-fsrs';
+import { createEmptyCard, fsrs, Rating, State, type Card, type Grade } from 'ts-fsrs';
 
 /**
  * Trạng thái thẻ FSRS dạng lưu được trong IndexedDB và JSON export:
@@ -53,6 +53,11 @@ function toStored(card: Card): StoredCard {
   return stored;
 }
 
+/** Thẻ chưa được chấm lần nào. */
+export function isNewCard(card: StoredCard): boolean {
+  return card.state === State.New;
+}
+
 /** Thẻ mới, đến hạn ngay tại `now`. */
 export function createNewCard(now: number): StoredCard {
   return toStored(createEmptyCard(new Date(now)));
@@ -69,6 +74,11 @@ export function previewNextDue(card: StoredCard, now: number): Record<ReviewGrad
   const result = {} as Record<ReviewGrade, number>;
   for (const grade of REVIEW_GRADES) result[grade] = outcomes[GRADE_TO_RATING[grade]].card.due.getTime();
   return result;
+}
+
+/** "Đến hạn" hoặc "3 ngày nữa". */
+export function formatDueLabel(due: number, now: number): string {
+  return due <= now ? 'Đến hạn' : `${formatInterval(due - now)} nữa`;
 }
 
 /** "1 phút", "10 phút", "3 ngày", "2 tháng"... */

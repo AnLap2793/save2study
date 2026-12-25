@@ -3,6 +3,7 @@ import { fetchProviderJson, ProviderError, type TranslationProvider } from './tr
 
 const ENDPOINT = 'https://translate.googleapis.com/translate_a/single';
 export const GOOGLE_FREE_PROVIDER_ID = 'google-free';
+const FORBIDDEN_HINT = 'Google có thể đang chặn tạm thời; thử lại sau hoặc đổi provider trong Cài đặt.';
 
 /**
  * Endpoint Google Translate không chính thức (client=gtx). Không cần key nhưng
@@ -23,13 +24,13 @@ export function createGoogleFreeProvider(): TranslationProvider {
       });
       // t = bản dịch, bd = từ điển theo từ loại, rm = phiên âm.
       for (const dt of ['t', 'bd', 'rm']) params.append('dt', dt);
-      const data = await fetchProviderJson(`${ENDPOINT}?${params}`, { method: 'GET' }, 'Google Translate');
+      const data = await fetchProviderJson(`${ENDPOINT}?${params}`, { method: 'GET' }, 'Google Translate', FORBIDDEN_HINT);
       return parseGoogleFreeResponse(data);
     },
     async translateSentence({ text, targetLang }) {
       // Chỉ cần dt=t (bản dịch); không lấy từ điển/phiên âm cho câu dài.
       const params = new URLSearchParams({ client: 'gtx', sl: 'auto', tl: targetLang, dt: 't', q: text });
-      const data = await fetchProviderJson(`${ENDPOINT}?${params}`, { method: 'GET' }, 'Google Translate');
+      const data = await fetchProviderJson(`${ENDPOINT}?${params}`, { method: 'GET' }, 'Google Translate', FORBIDDEN_HINT);
       return parseGoogleFreeResponse(data).translation;
     },
   };

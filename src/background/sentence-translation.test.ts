@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { fakeBrowser } from 'wxt/testing/fake-browser';
+import { pickSentenceAt } from '../content/context-sentence-extractor';
 import { parseAiTranslationJson } from '../providers/ai-prompt-builder';
 import { DEFAULT_SETTINGS, saveSettings, type Settings } from '../storage/settings-store';
 import { createVocabularyDatabase, type VocabularyDatabase } from '../storage/vocabulary-database';
@@ -117,6 +118,16 @@ describe('message router', () => {
     });
     expect(res).toEqual({ ok: true });
     expect((await db.words.get(wordId))!.contexts[0]!.sentenceTranslation).toBe('Xin chào.');
+  });
+
+  it('attaches a translation to a sentence that was shortened around the word', async () => {
+    const longText = `${'word '.repeat(100)}target ${'tail '.repeat(100)}`;
+    const sentence = pickSentenceAt(longText, longText.indexOf('target'), 'target'.length, 'en');
+    const context = { sentence, url: 'https://a.com', title: '' };
+    const saved = await handleMessage(db, { type: 'save-word', text: 'target', sourceLang: 'en', translation: null, context });
+    const { wordId } = saved as { wordId: number };
+    await handleMessage(db, { type: 'save-sentence-translation', wordId, context, sentenceTranslation: 'Bản dịch' });
+    expect((await db.words.get(wordId))!.contexts[0]).toMatchObject({ sentence, sentenceTranslation: 'Bản dịch' });
   });
 
   it('translate-sentence returns { error } instead of throwing when the provider fails', async () => {

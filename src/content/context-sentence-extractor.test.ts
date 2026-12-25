@@ -23,7 +23,7 @@ describe('pickSentenceAt', () => {
     const offset = long.indexOf('target');
     const result = pickSentenceAt(long, offset, 6, 'en');
     expect(result).toContain('target');
-    expect(result.length).toBeLessThanOrEqual(302);
+    expect(result.length).toBeLessThanOrEqual(300);
     expect(result.startsWith('…')).toBe(true);
   });
 });

@@ -6,7 +6,7 @@ import type { SaveWordResult } from '../storage/vocabulary-repository';
 import { extractContextSentence } from './context-sentence-extractor';
 import { createFloatingIcon } from './floating-icon';
 import { readSelection, type SelectionInfo, type SelectionMode } from './selection-reader';
-import { createTranslationCard } from './translation-card';
+import { createTranslationCard, type SaveState } from './translation-card';
 
 /** Cuộn quá khoảng này thì đóng icon/thẻ vì chúng không còn nằm cạnh từ. */
 const SCROLL_HIDE_THRESHOLD = 120;
@@ -23,6 +23,10 @@ interface ActiveLookup {
   translation: TranslationResult | null;
   sentenceTranslation?: string;
   saved: SaveWordResult | null;
+}
+
+function savedStateOf(saved: SaveWordResult): SaveState {
+  return saved.isNew || saved.contextSavedAt !== undefined ? 'saved' : 'already-saved';
 }
 
 /**
@@ -136,8 +140,9 @@ export function startSelectionPopup(root: HTMLElement, host: HTMLElement, getSet
       fallbackLang: document.documentElement.lang || undefined,
     });
     card.element.focus({ preventScroll: true });
-    if (!lookup.saved) await save();
-    else card.setSaveState('saved');
+    // "Thử lại" thành công sau khi từ đã được lưu lúc chưa có nghĩa: lưu lần nữa để bổ sung nghĩa.
+    if (!lookup.saved || lookup.translation) await save();
+    else card.setSaveState(savedStateOf(lookup.saved));
   }
 
   async function save(): Promise<void> {
@@ -153,10 +158,17 @@ export function startSelectionPopup(root: HTMLElement, host: HTMLElement, getSet
       context: { sentence: lookup.contextSentence, url: lookup.url, title: lookup.title, sentenceTranslation: sentWithTranslation },
     });
     if (active !== lookup) return;
-    lookup.saved = isErrorPayload(res) ? null : res;
-    card.setSaveState(lookup.saved ? 'saved' : 'save-failed');
+    if (isErrorPayload(res)) {
+      card.setSaveState('save-failed');
+      return;
+    }
+    // Lần lưu bổ sung nghĩa không thêm gì để hoàn tác; giữ kết quả lần đầu để "Bỏ lưu" vẫn đúng.
+    const previous = lookup.saved;
+    const saved = previous?.wordId === res.wordId ? previous : res;
+    lookup.saved = saved;
+    card.setSaveState(savedStateOf(saved));
     // Người dùng bấm "Dịch câu" trong lúc đang lưu: ghi bổ sung bản dịch vào ngữ cảnh vừa lưu.
-    if (lookup.saved && lookup.sentenceTranslation && lookup.sentenceTranslation !== sentWithTranslation) {
+    if (lookup.sentenceTranslation && lookup.sentenceTranslation !== sentWithTranslation) {
       void persistSentenceTranslation(lookup);
     }
   }

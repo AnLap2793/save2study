@@ -13,12 +13,13 @@ export async function translateWithCache(
   settings: Settings,
   text: string,
   contextSentence?: string,
+  { skipCache = false }: { skipCache?: boolean } = {},
 ): Promise<TranslationResult> {
   const provider = createProviderFromSettings(settings);
   const cacheable = !provider.usesContext || !contextSentence;
   const cacheKey = buildCacheKey(provider.id, undefined, settings.targetLang, text);
 
-  if (cacheable) {
+  if (cacheable && !skipCache) {
     const cached = await getCachedTranslation(db, cacheKey);
     if (cached) return cached;
   }

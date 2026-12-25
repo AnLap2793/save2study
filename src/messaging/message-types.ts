@@ -3,7 +3,8 @@ import type { TranslationResult } from '../shared/translation-types';
 
 /** Message content script / trang extension gửi tới background. */
 export type RequestMessage =
-  | { type: 'translate'; text: string; contextSentence?: string }
+  /** `skipCache`: luôn gọi provider, dùng cho nút "Lưu và thử dịch" để kiểm tra kết nối thật. */
+  | { type: 'translate'; text: string; contextSentence?: string; skipCache?: boolean }
   | {
       type: 'save-word';
       text: string;

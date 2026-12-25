@@ -14,16 +14,16 @@ export function ProviderFields({ value, presets, onChange }: Props) {
   return (
     <>
       <div class="field">
-        <label for="preset">Điền nhanh</label>
+        <label for="preset">Dịch vụ AI</label>
         <select
           id="preset"
-          value=""
+          value={presets.find((p) => p.baseUrl === value.baseUrl.trim())?.label ?? ''}
           onChange={(e) => {
             const preset = presets.find((p) => p.label === (e.currentTarget as HTMLSelectElement).value);
             if (preset) set({ baseUrl: preset.baseUrl, model: preset.model });
           }}
         >
-          <option value="">— Chọn dịch vụ để điền base URL và model —</option>
+          <option value="">Khác (tự điền base URL và model)</option>
           {presets.map((p) => (
             <option key={p.label} value={p.label}>
               {p.label}
@@ -42,7 +42,11 @@ export function ProviderFields({ value, presets, onChange }: Props) {
           value={value.baseUrl}
           onInput={(e) => set({ baseUrl: (e.currentTarget as HTMLInputElement).value })}
         />
-        <span class="muted">Extension gọi {'{base URL}'}/chat/completions. Ollama cần đặt biến OLLAMA_ORIGINS=chrome-extension://* .</span>
+        <span class="muted">
+          {/localhost:11434|127\.0\.0\.1:11434/.test(value.baseUrl)
+            ? 'Ollama cần biến môi trường OLLAMA_ORIGINS=chrome-extension://* rồi khởi động lại Ollama.'
+            : "Địa chỉ gốc của API, không gồm phần /chat/completions."}
+        </span>
       </div>
       <div class="field">
         <label for="model">Model</label>
@@ -64,8 +68,7 @@ export function ProviderFields({ value, presets, onChange }: Props) {
           onInput={(e) => set({ apiKey: (e.currentTarget as HTMLInputElement).value })}
         />
         <span class="muted">
-          Key chỉ lưu trên máy này (chrome.storage.local) và chỉ gửi tới base URL ở trên. Extension không thể mã hóa key tuyệt
-          đối an toàn — nên dùng key có giới hạn chi tiêu.
+          Key chỉ lưu trên máy này và chỉ gửi tới base URL ở trên. Key không được mã hóa, nên hãy dùng key có giới hạn chi tiêu.
         </span>
       </div>
     </>

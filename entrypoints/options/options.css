@@ -1,0 +1,14 @@
+/* Ô đang focus không bị thanh lưu dính đáy che khi di chuyển bằng Tab. */
+html { scroll-padding-bottom: 96px; }
+.options { max-width: 640px; margin: 0 auto; padding: 24px 16px; }
+.options > header { margin-bottom: 16px; }
+.options > header p { margin: 0; }
+.options .panel > :last-child { margin-bottom: 0; }
+.input-short { max-width: 120px; }
+/* Dính đáy để nút lưu và kết quả luôn thấy được khi đang sửa form dài. */
+.save-bar { position: sticky; bottom: 0; margin-bottom: 24px; padding: 12px 0; background: var(--bg); border-top: 1px solid var(--border); }
+.save-bar .notice { margin: 0 0 8px; }
+.data-row { display: flex; align-items: center; justify-content: space-between; gap: 8px 16px; flex-wrap: wrap; padding: 12px 0; border-top: 1px solid var(--border); }
+.data-row:first-of-type { border-top: 0; padding-top: 0; }
+.data-row p { margin: 0; flex: 1 1 260px; }
+.data-row strong { display: block; font-weight: 500; font-size: 14px; color: var(--fg); }

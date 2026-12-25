@@ -1,11 +1,13 @@
 import { splitSentenceByWord } from '../srs/highlight-word-in-sentence';
-import type { WordEntry } from '../storage/vocabulary-database';
+import type { ReviewLog, WordEntry } from '../storage/vocabulary-database';
 
 export const EXPORT_FORMAT = 'save2study-vocabulary';
 export const EXPORT_VERSION = 1;
 
-/** Từ khi export: bỏ `id` vì id phụ thuộc DB nơi import. */
-export type ExportedWord = Omit<WordEntry, 'id'>;
+export type ExportedReview = Omit<ReviewLog, 'id' | 'wordId'>;
+
+/** Từ khi export: bỏ `id` vì id phụ thuộc DB nơi import; lịch sử ôn đi kèm từng từ vì cùng lý do. */
+export type ExportedWord = Omit<WordEntry, 'id'> & { reviews?: ExportedReview[] };
 
 export interface VocabularyExportFile {
   format: typeof EXPORT_FORMAT;
@@ -14,13 +16,22 @@ export interface VocabularyExportFile {
   words: ExportedWord[];
 }
 
-/** File JSON đầy đủ (gồm cả lịch ôn) — dùng để sao lưu và import lại. */
-export function buildJsonExport(words: WordEntry[], now = Date.now()): string {
+/** File JSON đầy đủ (gồm cả lịch ôn và lịch sử ôn) — dùng để sao lưu và import lại. */
+export function buildJsonExport(words: WordEntry[], now = Date.now(), logs: ReviewLog[] = []): string {
+  const reviewsByWord = new Map<number, ExportedReview[]>();
+  for (const { id: _id, wordId, ...review } of logs) {
+    const reviews = reviewsByWord.get(wordId);
+    if (reviews) reviews.push(review);
+    else reviewsByWord.set(wordId, [review]);
+  }
   const file: VocabularyExportFile = {
     format: EXPORT_FORMAT,
     version: EXPORT_VERSION,
     exportedAt: now,
-    words: words.map(({ id: _id, ...rest }) => rest),
+    words: words.map(({ id, ...rest }) => {
+      const reviews = reviewsByWord.get(id);
+      return reviews ? { ...rest, reviews } : rest;
+    }),
   };
   return JSON.stringify(file, null, 2);
 }

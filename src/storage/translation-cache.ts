@@ -15,6 +15,11 @@ export async function getCachedTranslation(db: VocabularyDatabase, key: string, 
   return entry.result;
 }
 
+/** Xóa bản dịch đã hết hạn để cache không phình mãi. */
+export async function purgeExpiredTranslations(db: VocabularyDatabase, now = Date.now()): Promise<number> {
+  return db.translationCache.where('createdAt').below(now - CACHE_TTL_MS).delete();
+}
+
 export async function putCachedTranslation(db: VocabularyDatabase, key: string, result: TranslationResult, now = Date.now()): Promise<void> {
   await db.translationCache.put({ key, result, createdAt: now });
 }

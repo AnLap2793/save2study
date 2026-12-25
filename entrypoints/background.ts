@@ -2,6 +2,7 @@ import { browser } from 'wxt/browser';
 import { BADGE_ALARM_NAME, BADGE_ALARM_PERIOD_MINUTES, refreshDueBadge } from '../src/background/badge-updater';
 import { handleMessage } from '../src/background/message-router';
 import type { RequestMessage } from '../src/messaging/message-types';
+import { purgeExpiredTranslations } from '../src/storage/translation-cache';
 import { getVocabularyDatabase } from '../src/storage/vocabulary-database';
 
 export default defineBackground(() => {
@@ -23,6 +24,10 @@ export default defineBackground(() => {
   browser.alarms.onAlarm.addListener((alarm) => {
     if (alarm.name === BADGE_ALARM_NAME) refreshBadge();
   });
-  browser.runtime.onStartup.addListener(refreshBadge);
-  browser.runtime.onInstalled.addListener(refreshBadge);
+  const handleStart = () => {
+    refreshBadge();
+    void purgeExpiredTranslations(getVocabularyDatabase()).catch((err) => console.warn('save2study: cache', err));
+  };
+  browser.runtime.onStartup.addListener(handleStart);
+  browser.runtime.onInstalled.addListener(handleStart);
 });

@@ -68,6 +68,23 @@ describe('translateWithCache', () => {
     expect(JSON.parse(String(fetchMock.mock.calls[1]![1]?.body)).response_format).toBeUndefined();
   });
 
+  it('skipCache asks the provider again instead of returning the cached result', async () => {
+    fetchMock.mockImplementation(async () => jsonResponse([[['xin chào', 'hello']], null, 'en']));
+    await translateWithCache(db, googleSettings, 'hello');
+    fetchMock.mockImplementation(async () => jsonResponse({}, 503));
+    await expect(translateWithCache(db, googleSettings, 'hello', undefined, { skipCache: true })).rejects.toMatchObject({ code: 'http-error' });
+  });
+
+  it('reports 403 as a refused request with a provider-specific hint, without retrying', async () => {
+    fetchMock.mockImplementation(async () => jsonResponse({}, 403));
+    const ai = await translateWithCache(db, aiSettings, 'bank').catch((e: unknown) => e);
+    expect(ai).toMatchObject({ code: 'forbidden', message: expect.stringContaining('OLLAMA_ORIGINS') });
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    const google = await translateWithCache(db, googleSettings, 'bank').catch((e: unknown) => e);
+    expect(google).toMatchObject({ code: 'forbidden' });
+    expect((google as Error).message).not.toContain('API key');
+  });
+
   it('maps 401 to an invalid-api-key error without leaking the key', async () => {
     fetchMock.mockResolvedValue(jsonResponse({ error: 'unauthorized' }, 401));
     const error = await translateWithCache(db, aiSettings, 'bank').catch((e: unknown) => e);
